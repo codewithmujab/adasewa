@@ -161,43 +161,50 @@ export function getOrderStatusMeta(status: string): StatusBadgeMeta {
 		case 'pending_payment':
 			return {
 				label: 'Menunggu Pembayaran',
-				badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+				badgeClass:
+					'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/30',
 				description: 'Segera selesaikan pembayaran untuk mengunci jadwal & stok barang.'
 			};
 		case 'confirmed':
 			return {
 				label: 'Terkonfirmasi / Diproses',
-				badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+				badgeClass:
+					'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-400/15 dark:text-sky-300 dark:border-sky-400/30',
 				description: 'Pesanan sudah dikonfirmasi dan sedang disiapkan untuk serah terima.'
 			};
 		case 'active_rental':
 			return {
 				label: 'Sedang Disewa',
-				badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+				badgeClass:
+					'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-400/15 dark:text-indigo-300 dark:border-indigo-400/30',
 				description: 'Barang sedang berada di pemesan. Jangan lupa jadwal pengembalian.'
 			};
 		case 'return_requested':
 			return {
 				label: 'Proses Pengembalian',
-				badgeClass: 'bg-violet-50 text-violet-800 border-violet-200',
+				badgeClass:
+					'bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-400/15 dark:text-violet-300 dark:border-violet-400/30',
 				description: 'Pengembalian barang sedang dijadwalkan / menunggu verifikasi pengecekan tim.'
 			};
 		case 'returned':
 			return {
 				label: 'Selesai & Dikembalikan',
-				badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+				badgeClass:
+					'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/30',
 				description: 'Seluruh barang telah diterima kembali dan transaksi selesai.'
 			};
 		case 'cancelled':
 			return {
 				label: 'Dibatalkan',
-				badgeClass: 'bg-red-50 text-red-700 border-red-200',
+				badgeClass:
+					'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-400/30',
 				description: 'Pesanan ini telah dibatalkan.'
 			};
 		default:
 			return {
 				label: status,
-				badgeClass: 'bg-neutral-100 text-neutral-700 border-neutral-200',
+				badgeClass:
+					'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-white/10 dark:text-neutral-300 dark:border-white/15',
 				description: ''
 			};
 	}
@@ -206,20 +213,41 @@ export function getOrderStatusMeta(status: string): StatusBadgeMeta {
 export function getPaymentStatusMeta(status: string): { label: string; badgeClass: string } {
 	switch (status) {
 		case 'unpaid':
-			return { label: 'Belum Dibayar', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' };
+			return {
+				label: 'Belum Dibayar',
+				badgeClass:
+					'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/30'
+			};
 		case 'waiting_verification':
 			return {
 				label: 'Menunggu Verifikasi',
-				badgeClass: 'bg-sky-50 text-sky-800 border-sky-200'
+				badgeClass:
+					'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-400/15 dark:text-sky-300 dark:border-sky-400/30'
 			};
 		case 'paid':
-			return { label: 'Lunas', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+			return {
+				label: 'Lunas',
+				badgeClass:
+					'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/30'
+			};
 		case 'failed':
-			return { label: 'Gagal', badgeClass: 'bg-red-50 text-red-700 border-red-200' };
+			return {
+				label: 'Gagal',
+				badgeClass:
+					'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-400/30'
+			};
 		case 'refunded':
-			return { label: 'Refund', badgeClass: 'bg-neutral-100 text-neutral-700 border-neutral-200' };
+			return {
+				label: 'Refund',
+				badgeClass:
+					'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-white/10 dark:text-neutral-300 dark:border-white/15'
+			};
 		default:
-			return { label: status, badgeClass: 'bg-neutral-100 text-neutral-700 border-neutral-200' };
+			return {
+				label: status,
+				badgeClass:
+					'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-white/10 dark:text-neutral-300 dark:border-white/15'
+			};
 	}
 }
 

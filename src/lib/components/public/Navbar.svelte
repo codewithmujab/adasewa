@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 	import type { Branch, CompanySettings } from '#lib/server/db/schema';
 	import { rentalCart } from '#lib/stores/cart.svelte';
 
@@ -17,10 +18,9 @@
 		branches: Branch[];
 		isAuthenticated: boolean;
 		currentUser: CurrentUserSummary | null;
-		dark?: boolean;
 	}
 
-	let { settings, branches, isAuthenticated, currentUser, dark = false }: Props = $props();
+	let { settings, branches, isAuthenticated, currentUser }: Props = $props();
 	let mobileOpen = $state(false);
 
 	const navItems = [
@@ -50,35 +50,25 @@
 </script>
 
 <header
-	class={dark
-		? 'sticky top-0 z-40 bg-black/80 px-4 pt-3.5 pb-2 backdrop-blur-xl sm:px-6 print:hidden'
-		: 'sticky top-0 z-40 border-b border-neutral-200/70 bg-white/85 backdrop-blur-xl print:hidden'}
+	class="sticky top-0 z-40 bg-surface/85 px-4 pt-3.5 pb-2 backdrop-blur-xl sm:px-6 dark:bg-black/80 print:hidden"
 >
 	<div
-		class={dark
-			? 'mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 rounded-full border border-white/15 bg-[#0b0b0e]/95 px-4 shadow-2xl shadow-black/70 sm:px-6'
-			: 'mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-6'}
+		class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 rounded-full border border-neutral-200/90 bg-white/95 px-4 shadow-lg shadow-neutral-950/[0.06] sm:px-6 dark:border-white/15 dark:bg-[#0b0b0e]/95 dark:shadow-2xl dark:shadow-black/70"
 	>
 		<div class="flex items-center gap-3">
 			<a
 				href="/"
-				class="flex items-center gap-2.5 text-sm font-bold tracking-tight {dark
-					? 'text-white'
-					: 'text-neutral-950'}"
+				class="flex items-center gap-2.5 text-sm font-bold tracking-tight text-neutral-950 dark:text-white"
 				onclick={() => (mobileOpen = false)}
 			>
 				<img
 					src={settings.logoUrl || '/logo-adasewa.jpg'}
 					alt={settings.companyName}
-					class="h-9 w-9 rounded-full object-cover {dark
-						? 'ring-2 ring-white/25'
-						: 'ring-1 ring-neutral-200/80'}"
+					class="h-9 w-9 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-2 dark:ring-white/25"
 				/>
 				<div class="flex flex-col leading-tight">
 					<span class="text-sm font-bold">{settings.companyName}</span>
-					<span
-						class="text-xs font-normal {dark ? 'text-neutral-400' : 'text-neutral-500'}"
-					>
+					<span class="text-xs font-normal text-neutral-500 dark:text-neutral-400">
 						Pusat Sewa Barang
 					</span>
 				</div>
@@ -92,12 +82,10 @@
 						id="nav-branch-select"
 						value={activeBranchId}
 						onchange={(e) => handleBranchChange(e.currentTarget.value)}
-						class="rounded-full border px-3.5 py-1.5 text-sm font-medium transition focus:outline-none {dark
-							? 'border-white/20 bg-white/10 text-white hover:border-white/40 focus:border-white'
-							: 'border-emerald-200 bg-emerald-50/80 text-emerald-900 hover:border-emerald-400 focus:border-neutral-950'}"
+						class="rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-sm font-medium text-neutral-900 transition hover:border-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:border-white/40 dark:focus:border-white"
 					>
 						{#each branches as br (br.id)}
-							<option value={br.id} class={dark ? 'bg-neutral-950 text-white' : ''}>
+							<option value={br.id} class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
 								📍 {br.name}
 							</option>
 						{/each}
@@ -110,17 +98,9 @@
 			{#each navItems as item (item.href)}
 				<a
 					href={item.href}
-					class={dark
-						? `rounded-full px-3.5 py-1.5 text-sm transition ${
-								isActive(item.href)
-									? 'bg-white font-semibold text-black'
-									: 'text-neutral-300 hover:bg-white/10 hover:text-white'
-							}`
-						: `px-2.5 text-sm transition ${
-								isActive(item.href)
-									? 'font-semibold text-neutral-950'
-									: 'text-neutral-500 hover:text-neutral-950'
-							}`}
+					class="rounded-full px-3.5 py-1.5 text-sm transition {isActive(item.href)
+						? 'bg-neutral-950 font-semibold text-white dark:bg-white dark:text-black'
+						: 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white'}"
 				>
 					{item.label}
 				</a>
@@ -128,13 +108,13 @@
 		</nav>
 
 		<div class="flex items-center gap-2">
+			<ThemeToggle variant="icon" />
+
 			<button
 				type="button"
 				onclick={() => rentalCart.openDrawer()}
 				aria-label="Buka keranjang sewa"
-				class="relative inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition {dark
-					? 'border-white/20 bg-white/[0.07] text-white hover:border-white/45 hover:bg-white/15'
-					: 'border-neutral-200 bg-white text-neutral-900 hover:border-neutral-950'}"
+				class="relative inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-sm font-medium text-neutral-900 transition hover:border-neutral-950 dark:border-white/20 dark:bg-white/[0.07] dark:text-white dark:hover:border-white/45 dark:hover:bg-white/15"
 			>
 				<svg
 					class="h-4 w-4"
@@ -155,7 +135,7 @@
 				<span class="hidden sm:inline">Keranjang</span>
 				{#if rentalCart.totalUnits > 0}
 					<span
-						class="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-xs font-bold text-black"
+						class="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-xs font-bold text-white dark:bg-emerald-500 dark:text-black"
 					>
 						{rentalCart.totalUnits}
 					</span>
@@ -167,27 +147,21 @@
 					<a
 						href="/akun#rekening-poin"
 						title="Rekening Poin Sewa Anda"
-						class="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition {dark
-							? 'border-amber-400/35 bg-amber-400/15 text-amber-300 hover:border-amber-300'
-							: 'border-amber-200 bg-amber-50 text-amber-800 hover:border-amber-400'}"
+						class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:border-amber-400 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:border-amber-300"
 					>
 						<span aria-hidden="true">★</span>
 						<span>{currentUser.pointBalance} Poin</span>
 					</a>
 					<a
 						href="/akun"
-						class="rounded-full px-4 py-2 text-sm font-semibold transition {dark
-							? 'bg-white text-black hover:bg-neutral-200'
-							: 'bg-neutral-950 text-white hover:bg-neutral-800'}"
+						class="rounded-full bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 					>
 						Pesanan Saya
 					</a>
 					{#if isStaff}
 						<a
 							href="/admin"
-							class="rounded-full border px-3.5 py-2 text-sm font-medium transition {dark
-								? 'border-white/20 text-neutral-200 hover:border-white hover:text-white'
-								: 'border-neutral-200 text-neutral-700 hover:border-neutral-950 hover:text-neutral-950'}"
+							class="rounded-full border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
 						>
 							Admin
 						</a>
@@ -195,9 +169,7 @@
 				{:else}
 					<a
 						href="/login"
-						class="rounded-full px-4 py-2 text-sm font-semibold transition {dark
-							? 'bg-white text-black hover:bg-neutral-200'
-							: 'bg-neutral-950 text-white hover:bg-neutral-800'}"
+						class="rounded-full bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 					>
 						Masuk / Daftar
 					</a>
@@ -209,9 +181,7 @@
 				onclick={() => (mobileOpen = !mobileOpen)}
 				aria-label="Buka menu navigasi"
 				aria-expanded={mobileOpen}
-				class="inline-flex items-center justify-center rounded-full p-2 transition lg:hidden {dark
-					? 'text-neutral-200 hover:bg-white/10 hover:text-white'
-					: 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950'}"
+				class="inline-flex items-center justify-center rounded-full p-2 text-neutral-700 transition hover:bg-neutral-100 hover:text-neutral-950 lg:hidden dark:text-neutral-200 dark:hover:bg-white/10 dark:hover:text-white"
 			>
 				{#if mobileOpen}
 					<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
@@ -228,17 +198,13 @@
 
 	{#if mobileOpen}
 		<div
-			class={dark
-				? 'mx-auto mt-3 max-w-6xl rounded-[2rem] border border-white/15 bg-[#0b0b0e] p-6 shadow-2xl lg:hidden'
-				: 'border-t border-neutral-100 bg-white px-6 py-5 lg:hidden'}
+			class="mx-auto mt-3 max-w-6xl rounded-[2rem] border border-neutral-200 bg-white p-6 shadow-xl shadow-neutral-950/10 lg:hidden dark:border-white/15 dark:bg-[#0b0b0e] dark:shadow-2xl"
 		>
 			{#if branches.length > 0}
 				<div class="mb-4">
 					<label
 						for="mobile-branch-select"
-						class="block text-sm font-semibold uppercase {dark
-							? 'text-neutral-400'
-							: 'text-neutral-500'}"
+						class="block text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400"
 					>
 						Cabang Penyewaan (Tarif &amp; Stok)
 					</label>
@@ -246,12 +212,10 @@
 						id="mobile-branch-select"
 						value={activeBranchId}
 						onchange={(e) => handleBranchChange(e.currentTarget.value)}
-						class="mt-1.5 w-full rounded-2xl border px-3.5 py-2.5 text-sm font-semibold {dark
-							? 'border-white/20 bg-white/10 text-white'
-							: 'border-emerald-200 bg-emerald-50/70 text-emerald-950'}"
+						class="mt-1.5 w-full rounded-2xl border border-neutral-200 bg-surface px-3.5 py-2.5 text-sm font-semibold text-neutral-950 dark:border-white/20 dark:bg-white/10 dark:text-white"
 					>
 						{#each branches as br (br.id)}
-							<option value={br.id} class={dark ? 'bg-neutral-950 text-white' : ''}>
+							<option value={br.id} class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
 								📍 {br.name} — {br.city}
 							</option>
 						{/each}
@@ -264,32 +228,19 @@
 					<a
 						href={item.href}
 						onclick={() => (mobileOpen = false)}
-						class={dark
-							? `rounded-2xl px-4 py-2.5 text-sm transition ${
-									isActive(item.href)
-										? 'bg-white font-bold text-black'
-										: 'text-neutral-200 hover:bg-white/10 hover:text-white'
-								}`
-							: `rounded-xl px-3.5 py-2.5 text-sm transition ${
-									isActive(item.href)
-										? 'bg-neutral-100 font-semibold text-neutral-950'
-										: 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950'
-								}`}
+						class="rounded-2xl px-4 py-2.5 text-sm transition {isActive(item.href)
+							? 'bg-neutral-950 font-bold text-white dark:bg-white dark:text-black'
+							: 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-200 dark:hover:bg-white/10 dark:hover:text-white'}"
 					>
 						{item.label}
 					</a>
 				{/each}
-				<div
-					class="mt-3 flex flex-col gap-2 border-t pt-4 {dark
-						? 'border-white/10'
-						: 'border-neutral-100'}"
-				>
+				<div class="mt-3 flex flex-col gap-2 border-t border-neutral-200 pt-4 dark:border-white/10">
+					<ThemeToggle variant="full" />
 					<a
 						href="/keranjang"
 						onclick={() => (mobileOpen = false)}
-						class="rounded-full border px-4 py-2.5 text-center text-sm font-semibold {dark
-							? 'border-white/20 text-white'
-							: 'border-neutral-200 text-neutral-800'}"
+						class="rounded-full border border-neutral-200 px-4 py-2.5 text-center text-sm font-semibold text-neutral-900 dark:border-white/20 dark:text-white"
 					>
 						Keranjang Sewa ({rentalCart.totalUnits})
 					</a>
@@ -297,9 +248,7 @@
 						<a
 							href="/akun"
 							onclick={() => (mobileOpen = false)}
-							class="rounded-full px-4 py-2.5 text-center text-sm font-bold {dark
-								? 'bg-white text-black'
-								: 'bg-neutral-950 text-white'}"
+							class="rounded-full bg-neutral-950 px-4 py-2.5 text-center text-sm font-bold text-white dark:bg-white dark:text-black"
 						>
 							Dashboard Pemesan
 						</a>
@@ -307,9 +256,7 @@
 							<a
 								href="/admin"
 								onclick={() => (mobileOpen = false)}
-								class="rounded-full border px-4 py-2 text-center text-xs font-semibold {dark
-									? 'border-white/20 text-neutral-200'
-									: 'border-neutral-200 text-neutral-700'}"
+								class="rounded-full border border-neutral-200 px-4 py-2 text-center text-xs font-semibold text-neutral-700 dark:border-white/20 dark:text-neutral-200"
 							>
 								Dashboard Admin
 							</a>
@@ -318,9 +265,7 @@
 						<a
 							href="/login"
 							onclick={() => (mobileOpen = false)}
-							class="rounded-full px-4 py-2.5 text-center text-sm font-bold {dark
-								? 'bg-white text-black'
-								: 'bg-neutral-950 text-white'}"
+							class="rounded-full bg-neutral-950 px-4 py-2.5 text-center text-sm font-bold text-white dark:bg-white dark:text-black"
 						>
 							Masuk / Daftar Pemesan
 						</a>

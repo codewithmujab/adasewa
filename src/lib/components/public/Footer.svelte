@@ -1,13 +1,13 @@
 <script lang="ts">
+	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 	import type { CompanySettings } from '#lib/server/db/schema';
 	import { buildWhatsAppUrl } from '#lib/utils/catalog';
 
 	interface Props {
 		settings: CompanySettings;
-		dark?: boolean;
 	}
 
-	let { settings, dark = false }: Props = $props();
+	let { settings }: Props = $props();
 
 	const currentYear = new Date().getFullYear();
 
@@ -39,44 +39,30 @@
 </script>
 
 <footer
-	class={dark
-		? 'border-t border-white/15 bg-black text-neutral-300'
-		: 'border-t border-neutral-200/80 bg-surface'}
+	class="border-t border-neutral-200/80 bg-surface text-neutral-600 dark:border-white/15 dark:bg-black dark:text-neutral-300"
 >
 	<div class="mx-auto max-w-6xl px-6 py-16">
 		<div
-			class={dark
-				? 'grid gap-10 rounded-[2.5rem] border border-white/15 bg-[#0a0a0d] p-8 sm:p-12 md:grid-cols-12'
-				: 'grid gap-10 md:grid-cols-12'}
+			class="grid gap-10 rounded-[2.5rem] border border-neutral-200/90 bg-white p-8 shadow-sm sm:p-12 md:grid-cols-12 dark:border-white/15 dark:bg-[#0a0a0d] dark:shadow-none"
 		>
 			<div class="md:col-span-4">
 				<div class="flex items-center gap-3">
 					<img
 						src={settings.logoUrl || '/logo-adasewa.jpg'}
 						alt={settings.companyName}
-						class="h-10 w-10 rounded-full object-cover {dark
-							? 'ring-2 ring-white/25'
-							: 'ring-1 ring-neutral-200/80'}"
+						class="h-10 w-10 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-2 dark:ring-white/25"
 					/>
-					<span
-						class="text-base font-bold tracking-tight {dark ? 'text-white' : 'text-neutral-950'}"
-					>
+					<span class="text-base font-bold tracking-tight text-neutral-950 dark:text-white">
 						{settings.companyName}
 					</span>
 				</div>
-				<p
-					class="mt-4 max-w-sm text-sm leading-relaxed {dark
-						? 'text-neutral-400'
-						: 'text-neutral-500'}"
-				>
+				<p class="mt-4 max-w-sm text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
 					{settings.tagline}
 				</p>
 				<div class="mt-5 flex flex-wrap gap-1.5">
 					{#each ['DKI Jakarta', 'Jawa Barat', 'Jawa Tengah', 'D.I. Yogyakarta'] as area (area)}
 						<span
-							class="rounded-full border px-3 py-1 text-xs font-medium {dark
-								? 'border-white/15 bg-white/[0.06] text-neutral-200'
-								: 'border-neutral-200 bg-white text-neutral-600'}"
+							class="rounded-full border border-neutral-200 bg-surface px-3 py-1 text-xs font-medium text-neutral-700 dark:border-white/15 dark:bg-white/[0.06] dark:text-neutral-200"
 						>
 							{area}
 						</span>
@@ -85,21 +71,15 @@
 			</div>
 
 			<div class="md:col-span-3">
-				<h3
-					class="text-sm font-semibold {dark
-						? 'text-white'
-						: 'text-neutral-950'}"
-				>
+				<h3 class="text-sm font-semibold text-neutral-950 dark:text-white">
 					Kategori Populer
 				</h3>
-				<ul
-					class="mt-4 space-y-2.5 text-sm {dark ? 'text-neutral-400' : 'text-neutral-600'}"
-				>
+				<ul class="mt-4 space-y-2.5 text-sm text-neutral-600 dark:text-neutral-400">
 					{#each quickCategories as cat (cat.slug)}
 						<li>
 							<a
 								href={`/katalog?kategori=${cat.slug}`}
-								class="transition {dark ? 'hover:text-white' : 'hover:text-neutral-950'}"
+								class="transition hover:text-neutral-950 dark:hover:text-white"
 							>
 								{cat.label}
 							</a>
@@ -109,53 +89,32 @@
 			</div>
 
 			<div class="md:col-span-2">
-				<h3
-					class="text-sm font-semibold {dark
-						? 'text-white'
-						: 'text-neutral-950'}"
-				>
+				<h3 class="text-sm font-semibold text-neutral-950 dark:text-white">
 					Layanan Pemesan
 				</h3>
-				<ul
-					class="mt-4 space-y-2.5 text-sm {dark ? 'text-neutral-400' : 'text-neutral-600'}"
-				>
+				<ul class="mt-4 space-y-2.5 text-sm text-neutral-600 dark:text-neutral-400">
 					<li>
-						<a
-							href="/katalog"
-							class="transition {dark ? 'hover:text-white' : 'hover:text-neutral-950'}"
-						>
+						<a href="/katalog" class="transition hover:text-neutral-950 dark:hover:text-white">
 							Katalog Barang
 						</a>
 					</li>
 					<li>
-						<a
-							href="/keranjang"
-							class="transition {dark ? 'hover:text-white' : 'hover:text-neutral-950'}"
-						>
+						<a href="/keranjang" class="transition hover:text-neutral-950 dark:hover:text-white">
 							Keranjang Sewa
 						</a>
 					</li>
 					<li>
-						<a
-							href="/akun"
-							class="transition {dark ? 'hover:text-white' : 'hover:text-neutral-950'}"
-						>
+						<a href="/akun" class="transition hover:text-neutral-950 dark:hover:text-white">
 							Dashboard Pemesan
 						</a>
 					</li>
 					<li>
-						<a
-							href="/#cara-sewa"
-							class="transition {dark ? 'hover:text-white' : 'hover:text-neutral-950'}"
-						>
+						<a href="/#cara-sewa" class="transition hover:text-neutral-950 dark:hover:text-white">
 							Cara Sewa
 						</a>
 					</li>
 					<li>
-						<a
-							href="/about"
-							class="transition {dark ? 'hover:text-white' : 'hover:text-neutral-950'}"
-						>
+						<a href="/about" class="transition hover:text-neutral-950 dark:hover:text-white">
 							Tentang Kami
 						</a>
 					</li>
@@ -163,25 +122,17 @@
 			</div>
 
 			<div class="md:col-span-3">
-				<h3
-					class="text-sm font-semibold {dark
-						? 'text-white'
-						: 'text-neutral-950'}"
-				>
+				<h3 class="text-sm font-semibold text-neutral-950 dark:text-white">
 					Bantuan &amp; Kontak
 				</h3>
-				<ul
-					class="mt-4 space-y-2.5 text-sm {dark ? 'text-neutral-400' : 'text-neutral-600'}"
-				>
+				<ul class="mt-4 space-y-2.5 text-sm text-neutral-600 dark:text-neutral-400">
 					{#if settings.phone}
 						<li>
 							<a
 								href={whatsappUrl}
 								target="_blank"
 								rel="noopener noreferrer"
-								class="font-semibold transition {dark
-									? 'text-white hover:text-emerald-400'
-									: 'text-neutral-950 hover:text-neutral-700'}"
+								class="font-semibold text-neutral-950 transition hover:text-emerald-700 dark:text-white dark:hover:text-emerald-400"
 							>
 								WhatsApp CS: {settings.phone}
 							</a>
@@ -190,7 +141,7 @@
 					<li>
 						<a
 							href={`mailto:${settings.email}`}
-							class="transition {dark ? 'hover:text-white' : 'hover:text-neutral-950'}"
+							class="transition hover:text-neutral-950 dark:hover:text-white"
 						>
 							{settings.email}
 						</a>
@@ -204,9 +155,7 @@
 								href={item.href}
 								target="_blank"
 								rel="noopener noreferrer"
-								class="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition {dark
-									? 'border-white/20 bg-white/[0.06] text-white hover:border-white hover:bg-white hover:text-black'
-									: 'border-neutral-300/80 bg-white text-neutral-700 hover:border-neutral-950 hover:text-neutral-950'}"
+								class="rounded-full border border-neutral-300 bg-surface px-3.5 py-1.5 text-xs font-semibold text-neutral-800 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-white dark:hover:bg-white dark:hover:text-black"
 							>
 								{item.label}
 							</a>
@@ -217,12 +166,13 @@
 		</div>
 
 		<div
-			class="mt-8 flex flex-col items-start justify-between gap-4 px-2 text-xs sm:flex-row sm:items-center {dark
-				? 'text-neutral-500'
-				: 'mt-14 border-t border-neutral-200 pt-6 text-neutral-500'}"
+			class="mt-8 flex flex-col items-start justify-between gap-4 px-2 text-xs text-neutral-500 sm:flex-row sm:items-center"
 		>
 			<p>&copy; {currentYear} {settings.companyName}. Pusat Sewa Barang Terlengkap.</p>
-			<p class={dark ? 'text-neutral-500' : 'text-neutral-400'}>Cabang Bogor &amp; Cabang Depok</p>
+			<div class="flex items-center gap-3">
+				<p class="text-neutral-500">Cabang Bogor &amp; Cabang Depok</p>
+				<ThemeToggle variant="pill" />
+			</div>
 		</div>
 	</div>
 </footer>

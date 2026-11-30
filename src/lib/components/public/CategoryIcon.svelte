@@ -28,7 +28,7 @@
 	<svg class={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
 		<rect x="3" y="4.5" width="13" height="10" rx="2" />
 		<path stroke-linecap="round" d="M2 17.5h15" />
-		<rect x="15.5" y="9" width="6" height="10.5" rx="1.5" fill="white" />
+		<rect x="15.5" y="9" width="6" height="10.5" rx="1.5" fill="none" />
 		<path stroke-linecap="round" d="M18.5 17h.01" />
 	</svg>
 {:else if icon === 'event'}

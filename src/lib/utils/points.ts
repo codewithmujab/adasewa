@@ -37,27 +37,32 @@ export function getPointTxMeta(type: string): { label: string; badgeClass: strin
 		case 'earn_return':
 			return {
 				label: 'Poin Pengembalian',
-				badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+				badgeClass:
+					'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/30'
 			};
 		case 'redeem_checkout':
 			return {
 				label: 'Potongan Checkout',
-				badgeClass: 'bg-amber-50 text-amber-800 border-amber-200'
+				badgeClass:
+					'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/30'
 			};
 		case 'refund_cancel':
 			return {
 				label: 'Pengembalian Poin',
-				badgeClass: 'bg-sky-50 text-sky-700 border-sky-200'
+				badgeClass:
+					'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-400/15 dark:text-sky-300 dark:border-sky-400/30'
 			};
 		case 'admin_adjust':
 			return {
 				label: 'Penyesuaian Admin',
-				badgeClass: 'bg-violet-50 text-violet-700 border-violet-200'
+				badgeClass:
+					'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-400/15 dark:text-violet-300 dark:border-violet-400/30'
 			};
 		default:
 			return {
 				label: type,
-				badgeClass: 'bg-neutral-100 text-neutral-700 border-neutral-200'
+				badgeClass:
+					'bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-white/10 dark:text-neutral-300 dark:border-white/15'
 			};
 	}
 }

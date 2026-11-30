@@ -32,39 +32,41 @@
 	}
 </script>
 
-<section class="relative overflow-hidden bg-black pt-10 pb-20 sm:pt-14 sm:pb-24">
+<section class="relative overflow-hidden bg-surface pt-10 pb-20 sm:pt-14 sm:pb-24 dark:bg-black">
 	<!-- Subtle ambient depth behind hero card -->
 	<div
-		class="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_65%_50%_at_50%_0%,rgba(255,255,255,0.08),transparent_70%)]"
+		class="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_65%_50%_at_50%_0%,rgba(10,10,10,0.045),transparent_70%)] dark:bg-[radial-gradient(ellipse_65%_50%_at_50%_0%,rgba(255,255,255,0.08),transparent_70%)]"
 	></div>
 
 	<div class="relative mx-auto max-w-6xl px-6">
-		<!-- Main Sculpted Pitch-Black Hero Canvas -->
+		<!-- Main Sculpted Hero Canvas -->
 		<div
-			class="rounded-[2.5rem] border border-white/15 bg-[#09090b] px-6 py-14 shadow-2xl shadow-black sm:rounded-[3rem] sm:px-12 sm:py-20"
+			class="rounded-[2.5rem] border border-neutral-200/90 bg-white px-6 py-14 shadow-xl shadow-neutral-950/[0.04] sm:rounded-[3rem] sm:px-12 sm:py-20 dark:border-white/15 dark:bg-[#09090b] dark:shadow-2xl dark:shadow-black"
 		>
 			<div class="mx-auto max-w-3xl text-center">
 				<span
-					class="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.06] px-4 py-1.5 text-xs font-semibold tracking-wide text-white"
+					class="inline-flex items-center gap-2.5 rounded-full border border-neutral-200 bg-surface px-4 py-1.5 text-xs font-semibold tracking-wide text-neutral-800 dark:border-white/20 dark:bg-white/[0.06] dark:text-white"
 				>
-					<span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+					<span
+						class="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] dark:bg-emerald-400 dark:shadow-[0_0_8px_#34d399]"
+					></span>
 					Cabang Bogor &amp; Depok · Delivery DKI · Jabar · Jateng · DIY
 				</span>
 
 				<h1
-					class="mt-6 text-3xl font-bold tracking-tight text-white sm:text-4xl sm:leading-tight"
+					class="mt-6 text-3xl font-bold tracking-tight text-neutral-950 sm:text-4xl sm:leading-tight dark:text-white"
 				>
 					{settings.tagline}
 				</h1>
 
-				<p class="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-neutral-300">
+				<p class="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-neutral-600 dark:text-neutral-300">
 					{settings.aboutShort}
 				</p>
 
 				<!-- Instant Catalog Search (Bold High-Contrast Pill) -->
 				<form
 					onsubmit={handleSearch}
-					class="mx-auto mt-9 flex max-w-2xl flex-col gap-2.5 rounded-[2rem] border-2 border-white/20 bg-black p-2 shadow-xl shadow-black/50 transition focus-within:border-white sm:flex-row sm:items-center sm:rounded-full"
+					class="mx-auto mt-9 flex max-w-2xl flex-col gap-2.5 rounded-[2rem] border-2 border-neutral-200 bg-surface p-2 shadow-sm transition focus-within:border-neutral-950 sm:flex-row sm:items-center sm:rounded-full dark:border-white/20 dark:bg-black dark:shadow-xl dark:shadow-black/50 dark:focus-within:border-white"
 				>
 					<div class="relative flex flex-1 items-center">
 						<svg
@@ -84,12 +86,12 @@
 							type="search"
 							bind:value={searchQuery}
 							placeholder="Cari proyektor, sound system, iPhone, laptop ROG, tenda, toga..."
-							class="w-full rounded-full bg-transparent py-3 pr-4 pl-11 text-sm text-white placeholder:text-neutral-500 focus:outline-none"
+							class="w-full rounded-full bg-transparent py-3 pr-4 pl-11 text-sm text-neutral-950 placeholder:text-neutral-400 focus:outline-none dark:text-white dark:placeholder:text-neutral-500"
 						/>
 					</div>
 					<button
 						type="submit"
-						class="shrink-0 rounded-full bg-white px-7 py-3 text-sm font-bold text-black transition hover:bg-neutral-200"
+						class="shrink-0 rounded-full bg-neutral-950 px-7 py-3 text-sm font-bold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 					>
 						Cari Barang
 					</button>
@@ -97,11 +99,13 @@
 
 				<!-- Popular Search Chips -->
 				<div class="mt-5 flex flex-wrap items-center justify-center gap-2">
-					<span class="mr-1 text-xs font-medium text-neutral-400">Populer:</span>
+					<span class="mr-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+						Populer:
+					</span>
 					{#each popularSearches as term (term)}
 						<a
 							href={`/katalog?q=${encodeURIComponent(term)}`}
-							class="rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-white hover:bg-white hover:text-black"
+							class="rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white dark:hover:bg-white dark:hover:text-black"
 						>
 							{term}
 						</a>
@@ -111,7 +115,7 @@
 				<div class="mt-9 flex flex-wrap items-center justify-center gap-3">
 					<a
 						href="/katalog"
-						class="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-black transition hover:bg-neutral-200"
+						class="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 					>
 						Jelajahi {totalItems > 0 ? `${totalItems}+` : 'Semua'} Katalog Barang
 						<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -124,11 +128,13 @@
 					</a>
 					<a
 						href="/keranjang"
-						class="inline-flex items-center gap-2 rounded-full border-2 border-white/20 bg-black px-7 py-3.5 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10"
+						class="inline-flex items-center gap-2 rounded-full border-2 border-neutral-300 bg-white px-7 py-3.5 text-sm font-semibold text-neutral-950 transition hover:border-neutral-950 hover:bg-neutral-100 dark:border-white/20 dark:bg-black dark:text-white dark:hover:border-white dark:hover:bg-white/10"
 					>
 						Lihat Keranjang Sewa
 						{#if rentalCart.totalUnits > 0}
-							<span class="rounded-full bg-emerald-400 px-2.5 py-0.5 text-xs font-bold text-black">
+							<span
+								class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white dark:bg-emerald-400 dark:text-black"
+							>
 								{rentalCart.totalUnits}
 							</span>
 						{/if}
@@ -140,57 +146,57 @@
 		<!-- Bento Metrics Row -->
 		<div class="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
 			<div
-				class="rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-6 transition hover:border-white/35"
+				class="rounded-[2rem] border border-neutral-200/90 bg-white p-6 shadow-sm transition hover:border-neutral-300 dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none dark:hover:border-white/35"
 			>
-				<p class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">
+				<p class="text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
 					Pilihan Unit
 				</p>
-				<p class="mt-2.5 text-2xl font-bold tracking-tight text-white">
+				<p class="mt-2.5 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
 					{totalItems > 0 ? `${totalItems}+` : '135+'}
 				</p>
-				<p class="mt-2 text-sm leading-relaxed text-neutral-400">
+				<p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
 					Sewa 1 atau banyak barang sekaligus dalam satu keranjang.
 				</p>
 			</div>
 
 			<div
-				class="rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-6 transition hover:border-white/35"
+				class="rounded-[2rem] border border-neutral-200/90 bg-white p-6 shadow-sm transition hover:border-neutral-300 dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none dark:hover:border-white/35"
 			>
-				<p class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">
+				<p class="text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
 					Estimasi Transparan
 				</p>
-				<p class="mt-2.5 text-2xl font-bold tracking-tight text-white">
+				<p class="mt-2.5 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
 					Real-Time
 				</p>
-				<p class="mt-2 text-sm leading-relaxed text-neutral-400">
+				<p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
 					Tarif per cabang Bogor &amp; Depok langsung terhitung otomatis.
 				</p>
 			</div>
 
 			<div
-				class="rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-6 transition hover:border-white/35"
+				class="rounded-[2rem] border border-neutral-200/90 bg-white p-6 shadow-sm transition hover:border-neutral-300 dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none dark:hover:border-white/35"
 			>
-				<p class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">
+				<p class="text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
 					Area Delivery
 				</p>
-				<p class="mt-2.5 text-2xl font-bold tracking-tight text-white">
+				<p class="mt-2.5 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
 					4 Provinsi
 				</p>
-				<p class="mt-2 text-sm leading-relaxed text-neutral-400">
+				<p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
 					Antar-jemput DKI, Jabar, Jateng &amp; DIY atau ambil di kios.
 				</p>
 			</div>
 
 			<div
-				class="rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-6 transition hover:border-white/35"
+				class="rounded-[2rem] border border-neutral-200/90 bg-white p-6 shadow-sm transition hover:border-neutral-300 dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none dark:hover:border-white/35"
 			>
-				<p class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">
+				<p class="text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
 					Loyalitas Sewa
 				</p>
-				<p class="mt-2.5 text-2xl font-bold tracking-tight text-white">
+				<p class="mt-2.5 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
 					{totalCategories > 0 ? `${totalCategories}` : '10'} Kategori
 				</p>
-				<p class="mt-2 text-sm leading-relaxed text-neutral-400">
+				<p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
 					Bonus Rekening Poin otomatis tiap pengembalian + voucher promo.
 				</p>
 			</div>

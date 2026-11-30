@@ -72,7 +72,7 @@
 
 <div class="space-y-2">
 	<div class="flex items-center justify-between">
-		<span class="text-xs font-semibold text-neutral-300">{label}</span>
+		<span class="text-xs font-semibold text-neutral-600 dark:text-neutral-300">{label}</span>
 		{#if imageKey}
 			<span class="max-w-55 truncate font-mono text-xs text-neutral-500" title={imageKey}>
 				{imageKey}
@@ -81,16 +81,16 @@
 	</div>
 
 	{#if imageUrl}
-		<div class="overflow-hidden rounded-[1.5rem] border border-white/15 bg-black">
+		<div class="overflow-hidden rounded-[1.5rem] border border-neutral-200 bg-surface dark:border-white/15 dark:bg-black">
 			<img src={imageUrl} alt={label} class="aspect-video max-h-52 w-full object-cover" />
 			<div
-				class="flex items-center justify-between gap-2 border-t border-white/10 bg-[#121216] px-4 py-2.5"
+				class="flex items-center justify-between gap-2 border-t border-neutral-200/80 bg-surface px-4 py-2.5 dark:border-white/10 dark:bg-[#121216]"
 			>
 				<button
 					type="button"
 					disabled={uploading}
 					onclick={() => inputEl?.click()}
-					class="text-xs font-bold text-white transition hover:text-neutral-300 disabled:opacity-50"
+					class="text-xs font-bold text-neutral-950 transition hover:text-neutral-600 disabled:opacity-50 dark:text-white dark:hover:text-neutral-300"
 				>
 					{uploading ? 'Mengunggah...' : 'Ganti Gambar'}
 				</button>
@@ -98,7 +98,7 @@
 					type="button"
 					disabled={uploading}
 					onclick={handleRemove}
-					class="text-xs font-bold text-red-400 transition hover:text-red-300 disabled:opacity-50"
+					class="text-xs font-bold text-red-600 transition hover:text-red-700 disabled:opacity-50 dark:text-red-400 dark:hover:text-red-300"
 				>
 					Hapus
 				</button>
@@ -109,12 +109,12 @@
 			type="button"
 			disabled={uploading}
 			onclick={() => inputEl?.click()}
-			class="flex w-full flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-white/25 bg-black px-6 py-8 text-center transition hover:border-white/50 hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-60"
+			class="flex w-full flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-neutral-300 bg-surface px-6 py-8 text-center transition hover:border-neutral-400 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/25 dark:bg-black dark:hover:border-white/50 dark:hover:bg-white/[0.04]"
 		>
-			<span class="text-sm font-bold text-white">
+			<span class="text-sm font-bold text-neutral-950 dark:text-white">
 				{uploading ? 'Mengunggah ke Cloudflare R2...' : 'Klik untuk unggah gambar'}
 			</span>
-			<span class="mt-1 text-xs text-neutral-400">
+			<span class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
 				{hint || 'Format JPG, PNG, WebP, AVIF, atau GIF · Maksimal 5 MB'}
 			</span>
 		</button>
@@ -129,6 +129,6 @@
 	/>
 
 	{#if uploadError}
-		<p class="text-xs font-medium text-red-400">{uploadError}</p>
+		<p class="text-xs font-medium text-red-600 dark:text-red-400">{uploadError}</p>
 	{/if}
 </div>

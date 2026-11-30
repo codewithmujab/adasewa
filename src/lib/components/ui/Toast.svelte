@@ -9,10 +9,10 @@
 
 	let styles = $derived(
 		variant === 'error'
-			? 'border-red-400/40 bg-[#1a0b0d]/95 text-red-200'
+			? 'border-red-200 bg-red-50/95 text-red-800 dark:border-red-400/40 dark:bg-[#1a0b0d]/95 dark:text-red-200'
 			: variant === 'info'
-				? 'border-white/25 bg-[#121216]/95 text-white'
-				: 'border-emerald-400/40 bg-[#071a12]/95 text-emerald-200'
+				? 'border-neutral-200 bg-white/95 text-neutral-950 dark:border-white/25 dark:bg-[#121216]/95 dark:text-white'
+				: 'border-emerald-200 bg-emerald-50/95 text-emerald-900 dark:border-emerald-400/40 dark:bg-[#071a12]/95 dark:text-emerald-200'
 	);
 
 	$effect(() => {

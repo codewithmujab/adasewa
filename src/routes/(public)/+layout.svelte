@@ -24,19 +24,18 @@
 	});
 </script>
 
-<div class="flex min-h-screen flex-col bg-black text-white">
+<div class="flex min-h-screen flex-col bg-surface text-neutral-950 dark:bg-black dark:text-white">
 	<Navbar
 		settings={data.settings}
 		branches={data.branches}
 		isAuthenticated={data.isAuthenticated}
 		currentUser={data.currentUser}
-		dark={true}
 	/>
 	<main class="flex-1">
 		{@render children()}
 	</main>
 	<div class="print:hidden">
-		<Footer settings={data.settings} dark={true} />
+		<Footer settings={data.settings} />
 		<CartDrawer />
 	</div>
 </div>

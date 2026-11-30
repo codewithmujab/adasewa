@@ -214,18 +214,18 @@
 	<header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
 		<div>
 			<span
-				class="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold tracking-wide text-neutral-300 uppercase"
+				class="inline-flex rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-bold tracking-wide text-neutral-600 uppercase dark:border-white/15 dark:bg-white/[0.06] dark:text-neutral-300"
 			>
 				{data.isSuperAdmin
 					? 'Inventaris & Tarif Multi-Cabang'
 					: `Tarif & Stok ${data.assignedBranch?.name ?? 'Cabang'}`}
 			</span>
-			<h1 class="mt-3 text-2xl font-bold tracking-tight text-white">
+			<h1 class="mt-3 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
 				{data.isSuperAdmin
 					? `Katalog & Harga Cabang (${items.length})`
 					: `Harga & Stok ${data.assignedBranch?.name ?? ''}`}
 			</h1>
-			<p class="mt-1 text-sm text-neutral-400">
+			<p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
 				{#if data.isSuperAdmin}
 					Atur katalog master serta harga &amp; ketersediaan stok berbeda untuk setiap cabang
 					(Bogor &amp; Depok).
@@ -240,7 +240,7 @@
 			<button
 				type="button"
 				onclick={openCreate}
-				class="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200"
+				class="inline-flex items-center justify-center rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 			>
 				+ Tambah Barang Master
 			</button>
@@ -250,14 +250,14 @@
 	<!-- Pemilih Cabang untuk Harga & Stok -->
 	{#if data.branches.length > 0}
 		<div
-			class="flex flex-col justify-between gap-3 rounded-[2rem] border border-emerald-400/30 bg-emerald-400/10 p-5 sm:flex-row sm:items-center"
+			class="flex flex-col justify-between gap-3 rounded-[2rem] border border-emerald-200 bg-emerald-50 p-5 sm:flex-row sm:items-center dark:border-emerald-400/30 dark:bg-emerald-400/10"
 		>
 			<div>
-				<p class="text-xs font-bold tracking-wider text-emerald-300 uppercase">
+				<p class="text-xs font-bold tracking-wider text-emerald-800 uppercase dark:text-emerald-300">
 					📍 Menampilkan Harga &amp; Stok: {activeBranch?.name ?? '-'}
 				</p>
-				<p class="mt-0.5 text-xs text-neutral-300">
-					Klik tombol <strong class="text-white">Harga &amp; Stok</strong> pada tiap barang untuk
+				<p class="mt-0.5 text-xs text-neutral-600 dark:text-neutral-300">
+					Klik tombol <strong class="text-neutral-950 dark:text-white">Harga &amp; Stok</strong> pada tiap barang untuk
 					mengubah tarif khusus cabang ini.
 				</p>
 			</div>
@@ -270,15 +270,17 @@
 							onclick={() => (selectedBranchId = br.id)}
 							class="rounded-full px-4 py-1.5 text-xs font-bold transition {activeBranch?.id ===
 							br.id
-								? 'bg-white text-black'
-								: 'border border-white/20 bg-black/60 text-neutral-200 hover:border-white hover:text-white'}"
+								? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
+								: 'border border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black/60 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white'}"
 						>
 							{br.name} ({br.code})
 						</button>
 					{/each}
 				</div>
 			{:else if activeBranch}
-				<span class="rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-semibold text-black">
+				<span
+					class="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white dark:bg-emerald-400 dark:text-black"
+				>
 					{activeBranch.name} ({activeBranch.code})
 				</span>
 			{/if}
@@ -286,23 +288,27 @@
 	{/if}
 
 	<div
-		class="flex flex-col gap-3 rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-4 lg:flex-row lg:items-center lg:justify-between"
+		class="flex flex-col gap-3 rounded-[2rem] border border-neutral-200/90 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
 	>
 		<div class="flex flex-1 flex-col gap-2.5 sm:flex-row">
 			<input
 				type="search"
 				bind:value={search}
 				placeholder="Cari nama barang atau slug..."
-				class="w-full rounded-full border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none sm:max-w-xs"
+				class="w-full rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none sm:max-w-xs dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 			/>
 
 			<select
 				bind:value={categoryFilter}
-				class="rounded-full border border-white/20 bg-black px-4 py-2.5 text-xs font-bold text-white [color-scheme:dark] focus:border-white focus:outline-none"
+				class="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 			>
-				<option value="all" class="bg-neutral-950">Semua Kategori ({data.categories.length})</option>
+				<option value="all" class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
+					Semua Kategori ({data.categories.length})
+				</option>
 				{#each data.categories as cat (cat.id)}
-					<option value={cat.id} class="bg-neutral-950">{cat.name}</option>
+					<option value={cat.id} class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
+						{cat.name}
+					</option>
 				{/each}
 			</select>
 		</div>
@@ -317,8 +323,8 @@
 					type="button"
 					onclick={() => (statusFilter = tab.id as 'all' | 'published' | 'draft')}
 					class="rounded-full px-4 py-1.5 text-xs font-bold transition {statusFilter === tab.id
-						? 'bg-white text-black'
-						: 'border border-white/15 bg-black text-neutral-300 hover:border-white/40 hover:text-white'}"
+						? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
+						: 'border border-neutral-200 bg-surface text-neutral-600 hover:border-neutral-400 hover:text-neutral-950 dark:border-white/15 dark:bg-black dark:text-neutral-300 dark:hover:border-white/40 dark:hover:text-white'}"
 				>
 					{tab.label}
 				</button>
@@ -326,15 +332,19 @@
 		</div>
 	</div>
 
-	<p class="text-xs text-neutral-400">
-		Menampilkan <strong class="text-white">{filteredItems.length}</strong> barang
+	<p class="text-xs text-neutral-500 dark:text-neutral-400">
+		Menampilkan <strong class="text-neutral-950 dark:text-white">{filteredItems.length}</strong> barang
 	</p>
 
 	{#if filteredItems.length > 0}
-		<div class="overflow-hidden rounded-[2rem] border border-white/15 bg-[#0c0c0f]">
+		<div
+			class="overflow-hidden rounded-[2rem] border border-neutral-200/90 bg-white shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+		>
 			<div class="overflow-x-auto">
 				<table class="w-full text-left text-sm">
-					<thead class="border-b border-white/10 bg-black/60 text-xs text-neutral-400">
+					<thead
+						class="border-b border-neutral-200/80 bg-surface text-xs text-neutral-600 dark:border-white/10 dark:bg-black/60 dark:text-neutral-400"
+					>
 						<tr>
 							<th class="px-5 py-3.5 font-semibold">Barang</th>
 							<th class="px-4 py-3.5 font-semibold">Kategori</th>
@@ -345,31 +355,33 @@
 							<th class="px-5 py-3.5 text-right font-semibold">Aksi</th>
 						</tr>
 					</thead>
-					<tbody class="divide-y divide-white/10">
+					<tbody class="divide-y divide-neutral-200/80 dark:divide-white/10">
 						{#each filteredItems as item (item.id)}
 							{@const bStock = getBranchStock(item)}
-							<tr class="transition hover:bg-white/[0.03]">
+							<tr class="transition hover:bg-surface/80 dark:hover:bg-white/[0.03]">
 								<td class="px-5 py-3.5">
 									<div class="flex items-center gap-3">
 										{#if item.imageUrl}
 											<img
 												src={item.imageUrl}
 												alt={item.name}
-												class="h-10 w-12 shrink-0 rounded-xl border border-white/10 object-cover"
+												class="h-10 w-12 shrink-0 rounded-xl border border-neutral-200/80 object-cover dark:border-white/10"
 											/>
 										{:else}
 											<div
-												class="flex h-10 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-black text-xs font-bold text-neutral-500"
+												class="flex h-10 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-200/80 bg-surface text-xs font-bold text-neutral-500 dark:border-white/10 dark:bg-black"
 											>
 												UNIT
 											</div>
 										{/if}
 										<div class="min-w-0">
 											<div class="flex items-center gap-2">
-												<p class="truncate font-bold text-white">{item.name}</p>
+												<p class="truncate font-bold text-neutral-950 dark:text-white">
+													{item.name}
+												</p>
 												{#if item.isFeatured}
 													<span
-														class="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-black"
+														class="rounded-full bg-neutral-950 px-2 py-0.5 text-xs font-semibold text-white dark:bg-white dark:text-black"
 													>
 														Populer
 													</span>
@@ -379,25 +391,27 @@
 												href={`/katalog/${item.slug}`}
 												target="_blank"
 												rel="noopener noreferrer"
-												class="truncate font-mono text-xs text-neutral-400 hover:text-white"
+												class="truncate font-mono text-xs text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
 											>
 												/katalog/{item.slug} ↗
 											</a>
 										</div>
 									</div>
 								</td>
-								<td class="px-4 py-3.5 text-xs text-neutral-300">
+								<td class="px-4 py-3.5 text-xs text-neutral-600 dark:text-neutral-300">
 									{categoryNameById.get(item.categoryId) ?? '-'}
 								</td>
 								<td class="px-4 py-3.5 text-xs">
-									<p class="font-semibold text-white">
+									<p class="font-semibold text-neutral-950 dark:text-white">
 										{formatRupiah(bStock.pricePerDay)}
-										<span class="font-normal text-neutral-400">/ {item.unitLabel}</span>
+										<span class="font-normal text-neutral-500 dark:text-neutral-400">
+											/ {item.unitLabel}
+										</span>
 									</p>
 									<p
 										class="mt-0.5 text-xs font-semibold {bStock.isAvailable && bStock.stockQty > 0
-											? 'text-emerald-400'
-											: 'text-red-400'}"
+											? 'text-emerald-700 dark:text-emerald-400'
+											: 'text-red-600 dark:text-red-400'}"
 									>
 										{bStock.isAvailable && bStock.stockQty > 0
 											? `Stok: ${bStock.stockQty} unit`
@@ -411,8 +425,8 @@
 											disabled={busyId === item.id}
 											onclick={() => togglePublish(item)}
 											class="rounded-full px-3 py-1 text-xs font-bold transition {item.isPublished
-												? 'border border-emerald-400/30 bg-emerald-400/15 text-emerald-300 hover:bg-emerald-400/25'
-												: 'border border-white/15 bg-white/10 text-neutral-300 hover:bg-white/20'}"
+												? 'border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400/25'
+												: 'border border-neutral-200 bg-surface text-neutral-600 hover:bg-neutral-200/70 dark:border-white/15 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/20'}"
 										>
 											{item.isPublished ? 'Terbit' : 'Draft'}
 										</button>
@@ -420,8 +434,8 @@
 										<span
 											class="rounded-full px-3 py-1 text-xs font-bold {bStock.isAvailable &&
 											bStock.stockQty > 0
-												? 'border border-emerald-400/30 bg-emerald-400/15 text-emerald-300'
-												: 'border border-red-400/30 bg-red-500/15 text-red-300'}"
+												? 'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300'
+												: 'border border-red-200 bg-red-50 text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300'}"
 										>
 											{bStock.isAvailable && bStock.stockQty > 0 ? 'Tersedia' : 'Nonaktif'}
 										</span>
@@ -432,7 +446,7 @@
 										<button
 											type="button"
 											onclick={() => openBranchStockModal(item)}
-											class="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black transition hover:bg-neutral-200"
+											class="rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 										>
 											Harga &amp; Stok
 										</button>
@@ -440,14 +454,14 @@
 											<button
 												type="button"
 												onclick={() => openEdit(item)}
-												class="rounded-full border border-white/20 bg-black px-3 py-1.5 text-xs font-bold text-neutral-200 transition hover:border-white hover:text-white"
+												class="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
 											>
 												Master
 											</button>
 											<button
 												type="button"
 												onclick={() => (deletingItem = item)}
-												class="rounded-full border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-300 transition hover:bg-red-500/20"
+												class="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-100 dark:border-red-400/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20"
 											>
 												Hapus
 											</button>
@@ -461,8 +475,12 @@
 			</div>
 		</div>
 	{:else}
-		<div class="rounded-[2.25rem] border border-white/15 bg-[#0c0c0f] p-14 text-center">
-			<p class="text-sm text-neutral-400">Tidak ada barang katalog yang sesuai filter.</p>
+		<div
+			class="rounded-[2.25rem] border border-neutral-200/90 bg-white p-14 text-center shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+		>
+			<p class="text-sm text-neutral-500 dark:text-neutral-400">
+				Tidak ada barang katalog yang sesuai filter.
+			</p>
 		</div>
 	{/if}
 </div>
@@ -494,15 +512,15 @@
 	onClose={() => (deletingItem = null)}
 >
 	{#if deletingItem}
-		<p class="text-sm leading-relaxed text-neutral-300">
-			Anda yakin ingin menghapus <strong class="text-white">{deletingItem.name}</strong> dari
+		<p class="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+			Anda yakin ingin menghapus <strong class="text-neutral-950 dark:text-white">{deletingItem.name}</strong> dari
 			katalog?
 		</p>
 		<div class="mt-6 flex justify-end gap-2.5">
 			<button
 				type="button"
 				onclick={() => (deletingItem = null)}
-				class="rounded-full border border-white/20 bg-black px-4 py-2 text-xs font-bold text-neutral-300"
+				class="rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
 			>
 				Batal
 			</button>
@@ -510,7 +528,7 @@
 				type="button"
 				disabled={busyId === deletingItem.id}
 				onclick={confirmDelete}
-				class="rounded-full bg-red-500 px-5 py-2 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-60"
+				class="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60 dark:bg-red-500 dark:hover:bg-red-600"
 			>
 				{busyId === deletingItem.id ? 'Menghapus...' : 'Ya, Hapus'}
 			</button>
@@ -528,7 +546,10 @@
 	{#if stockModalItem && activeBranch}
 		<form onsubmit={handleSaveBranchStock} class="space-y-4">
 			<div>
-				<label for="bs-price" class="block text-sm font-semibold text-neutral-300">
+				<label
+					for="bs-price"
+					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+				>
 					Tarif Sewa per {stockModalItem.unitLabel} di {activeBranch.name} (Rp) *
 				</label>
 				<input
@@ -538,17 +559,22 @@
 					step="5000"
 					required
 					bind:value={editBranchPrice}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm font-semibold text-white focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 				/>
-				<p class="mt-1 text-xs text-neutral-400">
+				<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
 					Preview:
-					<strong class="text-emerald-300">{formatRupiah(Number(editBranchPrice) || 0)}</strong> /
+					<strong class="text-emerald-700 dark:text-emerald-300"
+						>{formatRupiah(Number(editBranchPrice) || 0)}</strong
+					> /
 					{stockModalItem.unitLabel}
 				</p>
 			</div>
 
 			<div>
-				<label for="bs-stock" class="block text-sm font-semibold text-neutral-300">
+				<label
+					for="bs-stock"
+					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+				>
 					Jumlah Stok Tersedia di {activeBranch.name} *
 				</label>
 				<input
@@ -558,29 +584,33 @@
 					max="10000"
 					required
 					bind:value={editBranchStockQty}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm font-bold text-white focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 				/>
 			</div>
 
 			<label
-				class="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-white/10 bg-black px-4 py-3 text-xs text-neutral-200"
+				class="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-neutral-200/80 bg-surface px-4 py-3 text-xs text-neutral-700 dark:border-white/10 dark:bg-black dark:text-neutral-200"
 			>
-				<input type="checkbox" bind:checked={editBranchAvailable} class="h-4 w-4 accent-white" />
+				<input
+					type="checkbox"
+					bind:checked={editBranchAvailable}
+					class="h-4 w-4 accent-neutral-950 dark:accent-white"
+				/>
 				<span>Barang tersedia untuk disewa di {activeBranch.name}</span>
 			</label>
 
-			<div class="flex justify-end gap-2 border-t border-white/10 pt-4">
+			<div class="flex justify-end gap-2 border-t border-neutral-200/80 pt-4 dark:border-white/10">
 				<button
 					type="button"
 					onclick={() => (stockModalItem = null)}
-					class="rounded-full border border-white/20 bg-black px-4 py-2 text-xs font-bold text-neutral-300"
+					class="rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
 				>
 					Batal
 				</button>
 				<button
 					type="submit"
 					disabled={savingBranchStock}
-					class="rounded-full bg-white px-5 py-2 text-sm font-semibold text-black hover:bg-neutral-200 disabled:opacity-60"
+					class="rounded-full bg-neutral-950 px-5 py-2 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 				>
 					{savingBranchStock ? 'Menyimpan...' : 'Simpan Harga Cabang'}
 				</button>

@@ -28,7 +28,7 @@
 </script>
 
 <div
-	class="invoice-sheet mx-auto w-full max-w-[210mm] bg-white text-neutral-950 print:max-w-none print:shadow-none"
+	class="invoice-sheet force-light mx-auto w-full max-w-[210mm] bg-white text-neutral-950 print:max-w-none print:shadow-none"
 >
 	<!-- Kop Invoice -->
 	<header class="flex items-start justify-between gap-6 border-b-2 border-neutral-950 pb-4">

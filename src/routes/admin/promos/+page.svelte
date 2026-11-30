@@ -234,12 +234,14 @@
 	<header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
 		<div>
 			<span
-				class="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold tracking-wide text-neutral-300 uppercase"
+				class="inline-flex rounded-full border border-neutral-200 bg-surface px-3 py-1 text-xs font-bold tracking-wide text-neutral-600 uppercase dark:border-white/15 dark:bg-white/[0.06] dark:text-neutral-300"
 			>
 				Pemasaran
 			</span>
-			<h1 class="mt-3 text-2xl font-bold tracking-tight text-white">Promo &amp; Diskon</h1>
-			<p class="mt-1 text-sm text-neutral-400">
+			<h1 class="mt-3 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
+				Promo &amp; Diskon
+			</h1>
+			<p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
 				Buat dan kelola voucher diskon persentase (%) atau potongan rupiah (Rp) untuk checkout &amp;
 				landing page.
 			</p>
@@ -248,41 +250,53 @@
 		<button
 			type="button"
 			onclick={openCreate}
-			class="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200"
+			class="inline-flex items-center justify-center rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 		>
 			+ Buat Kode Promo
 		</button>
 	</header>
 
 	<div class="grid gap-4 sm:grid-cols-3">
-		<div class="rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-5">
-			<p class="text-sm font-medium text-neutral-400">Total Kode Promo</p>
-			<p class="mt-2 text-2xl font-bold text-white">{stats.total}</p>
+		<div
+			class="rounded-[2rem] border border-neutral-200/90 bg-white p-5 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+		>
+			<p class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Total Kode Promo</p>
+			<p class="mt-2 text-2xl font-bold text-neutral-950 dark:text-white">{stats.total}</p>
 		</div>
-		<div class="rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-5">
-			<p class="text-sm font-medium text-neutral-400">Sedang Aktif</p>
-			<p class="mt-2 text-2xl font-bold text-emerald-400">{stats.active}</p>
+		<div
+			class="rounded-[2rem] border border-neutral-200/90 bg-white p-5 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+		>
+			<p class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Sedang Aktif</p>
+			<p class="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-400">{stats.active}</p>
 		</div>
-		<div class="rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-5">
-			<p class="text-sm font-medium text-neutral-400">Total Pemakaian</p>
-			<p class="mt-2 text-2xl font-bold text-rose-400">{stats.totalUsed}×</p>
+		<div
+			class="rounded-[2rem] border border-neutral-200/90 bg-white p-5 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+		>
+			<p class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Total Pemakaian</p>
+			<p class="mt-2 text-2xl font-bold text-rose-600 dark:text-rose-400">{stats.totalUsed}×</p>
 		</div>
 	</div>
 
-	<div class="rounded-[2rem] border border-white/15 bg-[#0c0c0f] p-4">
+	<div
+		class="rounded-[2rem] border border-neutral-200/90 bg-white p-4 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+	>
 		<input
 			type="search"
 			bind:value={search}
 			placeholder="Cari kode atau judul promo..."
-			class="w-full rounded-full border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none sm:max-w-xs"
+			class="w-full rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none sm:max-w-xs dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 		/>
 	</div>
 
 	{#if filteredPromos.length > 0}
-		<div class="overflow-hidden rounded-[2rem] border border-white/15 bg-[#0c0c0f]">
+		<div
+			class="overflow-hidden rounded-[2rem] border border-neutral-200/90 bg-white shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+		>
 			<div class="overflow-x-auto">
 				<table class="w-full text-left text-sm">
-					<thead class="border-b border-white/10 bg-black/60 text-xs text-neutral-400">
+					<thead
+						class="border-b border-neutral-200/80 bg-surface text-xs text-neutral-600 dark:border-white/10 dark:bg-black/60 dark:text-neutral-400"
+					>
 						<tr>
 							<th class="px-5 py-3.5 font-semibold">Kode &amp; Judul</th>
 							<th class="px-4 py-3.5 font-semibold">Potongan &amp; Syarat</th>
@@ -291,21 +305,21 @@
 							<th class="px-5 py-3.5 text-right font-semibold">Aksi</th>
 						</tr>
 					</thead>
-					<tbody class="divide-y divide-white/10">
+					<tbody class="divide-y divide-neutral-200/80 dark:divide-white/10">
 						{#each filteredPromos as promo (promo.id)}
 							{@const editable = canManagePromo(promo)}
-							<tr class="transition hover:bg-white/[0.03]">
+							<tr class="transition hover:bg-surface/80 dark:hover:bg-white/[0.03]">
 								<td class="px-5 py-4">
 									<div class="flex flex-wrap items-center gap-1.5">
 										<span
-											class="rounded-full bg-white px-3 py-0.5 font-mono text-xs font-semibold text-black"
+											class="rounded-full bg-neutral-950 px-3 py-0.5 font-mono text-xs font-semibold text-white dark:bg-white dark:text-black"
 										>
 											{promo.code}
 										</span>
 										<span
 											class="rounded-full px-2.5 py-0.5 text-xs font-bold {promo.branchId
-												? 'border border-emerald-400/30 bg-emerald-400/15 text-emerald-300'
-												: 'border border-white/15 bg-white/10 text-neutral-300'}"
+												? 'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300'
+												: 'border border-neutral-200 bg-neutral-100 text-neutral-700 dark:border-white/15 dark:bg-white/10 dark:text-neutral-300'}"
 										>
 											{promo.branchId
 												? `📍 ${branchNameById.get(promo.branchId) ?? 'Cabang'}`
@@ -313,28 +327,32 @@
 										</span>
 										{#if promo.showOnLanding}
 											<span
-												class="rounded-full border border-white/15 bg-black px-2 py-0.5 text-xs font-medium text-neutral-400"
+												class="rounded-full border border-neutral-200 bg-surface px-2 py-0.5 text-xs font-medium text-neutral-600 dark:border-white/15 dark:bg-black dark:text-neutral-400"
 											>
 												Landing
 											</span>
 										{/if}
 									</div>
-									<p class="mt-1.5 font-bold text-white">{promo.title}</p>
+									<p class="mt-1.5 font-bold text-neutral-950 dark:text-white">{promo.title}</p>
 								</td>
-								<td class="px-4 py-4 text-xs text-neutral-300">
-									<p class="font-semibold text-white">{formatPromoBadge(promo)}</p>
+								<td class="px-4 py-4 text-xs text-neutral-600 dark:text-neutral-300">
+									<p class="font-semibold text-neutral-950 dark:text-white">
+										{formatPromoBadge(promo)}
+									</p>
 									{#if promo.maxDiscountAmount}
-										<p class="text-neutral-400">Maks. {formatRupiah(promo.maxDiscountAmount)}</p>
+										<p class="text-neutral-500 dark:text-neutral-400">
+											Maks. {formatRupiah(promo.maxDiscountAmount)}
+										</p>
 									{/if}
 									<p class="text-neutral-500">
 										Min. sewa {promo.minOrderAmount > 0 ? formatRupiah(promo.minOrderAmount) : 'Rp 0'}
 									</p>
 								</td>
-								<td class="px-4 py-4 text-xs text-neutral-300">
-									<p class="font-bold text-white">
+								<td class="px-4 py-4 text-xs text-neutral-600 dark:text-neutral-300">
+									<p class="font-bold text-neutral-950 dark:text-white">
 										Dipakai {promo.usedCount} / {promo.usageLimit ?? '∞'}
 									</p>
-									<p class="text-neutral-400">
+									<p class="text-neutral-500 dark:text-neutral-400">
 										{promo.startsAt || promo.expiresAt
 											? `${promo.startsAt ? formatDateId(promo.startsAt) : 'Sekarang'} – ${promo.expiresAt ? formatDateId(promo.expiresAt) : 'Seterusnya'}`
 											: 'Berlaku terus'}
@@ -346,8 +364,8 @@
 										disabled={!editable || busyId === promo.id}
 										onclick={() => toggleActive(promo)}
 										class="rounded-full px-3 py-1 text-xs font-bold transition disabled:cursor-default disabled:opacity-60 {promo.isActive
-											? 'border border-emerald-400/30 bg-emerald-400/15 text-emerald-300 hover:bg-emerald-400/25'
-											: 'border border-white/15 bg-white/10 text-neutral-400 hover:bg-white/20'}"
+											? 'border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400/25'
+											: 'border border-neutral-200 bg-neutral-100 text-neutral-600 hover:bg-neutral-200 dark:border-white/15 dark:bg-white/10 dark:text-neutral-400 dark:hover:bg-white/20'}"
 									>
 										{promo.isActive ? 'Aktif' : 'Nonaktif'}
 									</button>
@@ -358,14 +376,14 @@
 											<button
 												type="button"
 												onclick={() => openEdit(promo)}
-												class="rounded-full border border-white/20 bg-black px-3.5 py-1.5 text-xs font-bold text-neutral-200 hover:border-white hover:text-white"
+												class="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-800 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
 											>
 												Edit
 											</button>
 											<button
 												type="button"
 												onclick={() => (deletingPromo = promo)}
-												class="rounded-full border border-red-400/30 bg-red-500/10 px-3.5 py-1.5 text-xs font-bold text-red-300 hover:bg-red-500/20"
+												class="rounded-full border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-100 dark:border-red-400/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20"
 											>
 												Hapus
 											</button>
@@ -381,8 +399,10 @@
 			</div>
 		</div>
 	{:else}
-		<div class="rounded-[2.25rem] border border-white/15 bg-[#0c0c0f] p-14 text-center">
-			<p class="text-sm text-neutral-400">Belum ada kode promo diskon.</p>
+		<div
+			class="rounded-[2.25rem] border border-neutral-200/90 bg-white p-14 text-center shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+		>
+			<p class="text-sm text-neutral-500 dark:text-neutral-400">Belum ada kode promo diskon.</p>
 		</div>
 	{/if}
 </div>
@@ -398,30 +418,41 @@
 >
 	<form onsubmit={handleSavePromo} class="space-y-4">
 		{#if formError}
-			<div class="rounded-2xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-xs text-red-200">
+			<div
+				class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200"
+			>
 				{formError}
 			</div>
 		{/if}
 
 		<div>
 			{#if data.isSuperAdmin}
-				<label for="pr-branch" class="block text-sm font-semibold text-neutral-300">
+				<label for="pr-branch" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 					Berlaku Untuk Cabang
 				</label>
 				<select
 					id="pr-branch"
 					bind:value={branchIdInput}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white [color-scheme:dark] focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 				>
-					<option value="" class="bg-neutral-950">Semua Cabang (Promo Global)</option>
+					<option value="" class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
+						Semua Cabang (Promo Global)
+					</option>
 					{#each data.branches as br (br.id)}
-						<option value={br.id} class="bg-neutral-950">{br.name} ({br.code})</option>
+						<option
+							value={br.id}
+							class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white"
+						>
+							{br.name} ({br.code})
+						</option>
 					{/each}
 				</select>
 			{:else}
-				<p class="block text-xs font-semibold text-neutral-300">Berlaku Untuk Cabang</p>
+				<p class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+					Berlaku Untuk Cabang
+				</p>
 				<p
-					class="mt-1.5 rounded-2xl border border-emerald-400/30 bg-emerald-400/15 px-4 py-2.5 text-xs font-bold text-emerald-300"
+					class="mt-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300"
 				>
 					📍 Khusus {data.assignedBranch?.name ?? 'Cabang Anda'}
 				</p>
@@ -430,32 +461,36 @@
 
 		<div class="grid gap-4 sm:grid-cols-2">
 			<div>
-				<label for="pr-code" class="block text-sm font-semibold text-neutral-300">Kode Promo *</label>
+				<label for="pr-code" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Kode Promo *
+				</label>
 				<input
 					id="pr-code"
 					type="text"
 					required
 					bind:value={code}
 					placeholder="SEWABARU10"
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 font-mono text-sm font-bold text-white uppercase focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 font-mono text-sm font-bold text-neutral-950 uppercase placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				/>
 			</div>
 
 			<div>
-				<label for="pr-title" class="block text-sm font-semibold text-neutral-300">Judul Promo *</label>
+				<label for="pr-title" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Judul Promo *
+				</label>
 				<input
 					id="pr-title"
 					type="text"
 					required
 					bind:value={title}
 					placeholder="Diskon 10% Semua Barang"
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				/>
 			</div>
 		</div>
 
 		<div>
-			<label for="pr-desc" class="block text-sm font-semibold text-neutral-300">
+			<label for="pr-desc" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 				Deskripsi Singkat *
 			</label>
 			<textarea
@@ -464,25 +499,37 @@
 				required
 				bind:value={description}
 				placeholder="Penjelasan syarat & ketentuan singkat promo..."
-				class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 			></textarea>
 		</div>
 
 		<div class="grid gap-4 sm:grid-cols-3">
 			<div>
-				<label for="pr-type" class="block text-sm font-semibold text-neutral-300">Jenis Diskon</label>
+				<label for="pr-type" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Jenis Diskon
+				</label>
 				<select
 					id="pr-type"
 					bind:value={discountType}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white [color-scheme:dark] focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 				>
-					<option value="percentage" class="bg-neutral-950">Persentase (%)</option>
-					<option value="fixed" class="bg-neutral-950">Nominal Tetap (Rp)</option>
+					<option
+						value="percentage"
+						class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white"
+					>
+						Persentase (%)
+					</option>
+					<option
+						value="fixed"
+						class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white"
+					>
+						Nominal Tetap (Rp)
+					</option>
 				</select>
 			</div>
 
 			<div>
-				<label for="pr-val" class="block text-sm font-semibold text-neutral-300">
+				<label for="pr-val" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 					{discountType === 'percentage' ? 'Persentase (%)' : 'Potongan (Rp)'} *
 				</label>
 				<input
@@ -492,12 +539,12 @@
 					max={discountType === 'percentage' ? 90 : 100000000}
 					required
 					bind:value={discountValue}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm font-bold text-white focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 				/>
 			</div>
 
 			<div>
-				<label for="pr-max" class="block text-sm font-semibold text-neutral-300">
+				<label for="pr-max" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 					Maks. Potongan (Rp)
 				</label>
 				<input
@@ -508,14 +555,14 @@
 					disabled={discountType === 'fixed'}
 					bind:value={maxDiscountInput}
 					placeholder={discountType === 'fixed' ? 'Tidak perlu' : 'Kosong = tanpa batas'}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none disabled:opacity-40"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none disabled:opacity-40 dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				/>
 			</div>
 		</div>
 
 		<div class="grid gap-4 sm:grid-cols-2">
 			<div>
-				<label for="pr-min" class="block text-sm font-semibold text-neutral-300">
+				<label for="pr-min" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 					Minimal Subtotal Sewa (Rp)
 				</label>
 				<input
@@ -524,12 +571,12 @@
 					min="0"
 					step="10000"
 					bind:value={minOrderAmount}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 				/>
 			</div>
 
 			<div>
-				<label for="pr-limit" class="block text-sm font-semibold text-neutral-300">
+				<label for="pr-limit" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 					Batas Kuota Pemakaian
 				</label>
 				<input
@@ -538,63 +585,73 @@
 					min="1"
 					bind:value={usageLimitInput}
 					placeholder="Kosong = tak terbatas"
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				/>
 			</div>
 		</div>
 
 		<div class="grid gap-4 sm:grid-cols-2">
 			<div>
-				<label for="pr-start" class="block text-sm font-semibold text-neutral-300">
+				<label for="pr-start" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 					Berlaku Mulai (Opsional)
 				</label>
 				<input
 					id="pr-start"
 					type="date"
 					bind:value={startsAtInput}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white [color-scheme:dark] focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 				/>
 			</div>
 
 			<div>
-				<label for="pr-end" class="block text-sm font-semibold text-neutral-300">
+				<label for="pr-end" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 					Berakhir Tanggal (Opsional)
 				</label>
 				<input
 					id="pr-end"
 					type="date"
 					bind:value={expiresAtInput}
-					class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white [color-scheme:dark] focus:border-white focus:outline-none"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 				/>
 			</div>
 		</div>
 
-		<div class="flex flex-wrap gap-6 rounded-2xl border border-white/10 bg-black px-4 py-3 text-xs">
-			<label class="flex cursor-pointer items-center gap-2 text-neutral-200">
-				<input type="checkbox" bind:checked={isActive} class="h-4 w-4 accent-white" />
+		<div
+			class="flex flex-wrap gap-6 rounded-2xl border border-neutral-200/80 bg-surface px-4 py-3 text-xs dark:border-white/10 dark:bg-black"
+		>
+			<label class="flex cursor-pointer items-center gap-2 text-neutral-700 dark:text-neutral-200">
+				<input
+					type="checkbox"
+					bind:checked={isActive}
+					class="h-4 w-4 accent-neutral-950 dark:accent-white"
+				/>
 				<span>Promo Aktif</span>
 			</label>
-			<label class="flex cursor-pointer items-center gap-2 text-neutral-200">
-				<input type="checkbox" bind:checked={showOnLanding} class="h-4 w-4 accent-white" />
+			<label class="flex cursor-pointer items-center gap-2 text-neutral-700 dark:text-neutral-200">
+				<input
+					type="checkbox"
+					bind:checked={showOnLanding}
+					class="h-4 w-4 accent-neutral-950 dark:accent-white"
+				/>
 				<span>Tampilkan Voucher di Landing Page</span>
 			</label>
 		</div>
 
-		<div class="flex justify-end gap-2.5 border-t border-white/10 pt-4">
+		<div class="flex justify-end gap-2.5 border-t border-neutral-200/80 pt-4 dark:border-white/10">
 			<button
 				type="button"
 				onclick={() => {
 					modalOpen = false;
 					editingPromo = null;
 				}}
-				class="rounded-full border border-white/20 bg-black px-5 py-2 text-xs font-bold text-neutral-300"
+				class="rounded-full border border-neutral-300 bg-white px-5 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
 			>
 				Batal
 			</button>
 			<button
 				type="submit"
 				disabled={saving}
-				class="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-neutral-200 disabled:opacity-60"
+				class="rounded-full bg-neutral-950 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 			>
 				{saving ? 'Menyimpan...' : editingPromo ? 'Simpan Perubahan' : 'Buat Promo'}
 			</button>
@@ -609,15 +666,15 @@
 	onClose={() => (deletingPromo = null)}
 >
 	{#if deletingPromo}
-		<p class="text-sm text-neutral-300">
+		<p class="text-sm text-neutral-600 dark:text-neutral-300">
 			Anda yakin ingin menghapus kode promo
-			<strong class="font-mono text-white">{deletingPromo.code}</strong>?
+			<strong class="font-mono text-neutral-950 dark:text-white">{deletingPromo.code}</strong>?
 		</p>
 		<div class="mt-6 flex justify-end gap-2">
 			<button
 				type="button"
 				onclick={() => (deletingPromo = null)}
-				class="rounded-full border border-white/20 bg-black px-4 py-2 text-xs font-bold text-neutral-300"
+				class="rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
 			>
 				Batal
 			</button>
@@ -625,7 +682,7 @@
 				type="button"
 				disabled={busyId === deletingPromo.id}
 				onclick={confirmDelete}
-				class="rounded-full bg-red-500 px-5 py-2 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-60"
+				class="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60 dark:bg-red-500 dark:hover:bg-red-600"
 			>
 				{busyId === deletingPromo.id ? 'Menghapus...' : 'Ya, Hapus'}
 			</button>

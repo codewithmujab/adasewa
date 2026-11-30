@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
+	import { themeStore } from '#lib/stores/theme.svelte';
 	import '../app.css';
 
 	interface Props {
@@ -7,6 +8,10 @@
 	}
 
 	let { children }: Props = $props();
+
+	onMount(() => {
+		return themeStore.hydrate();
+	});
 </script>
 
 {@render children()}

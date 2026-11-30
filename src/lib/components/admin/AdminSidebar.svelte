@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { authClient } from '#lib/auth-client';
+	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 
 	interface Props {
 		companyName: string;
@@ -72,26 +73,28 @@
 	}
 </script>
 
-<div class="flex h-full flex-col justify-between bg-[#09090b] px-5 py-6 text-white">
+<div
+	class="flex h-full flex-col justify-between bg-white px-5 py-6 text-neutral-950 dark:bg-[#09090b] dark:text-white"
+>
 	<div>
 		<a
 			href="/admin"
 			onclick={onNavigate}
-			class="flex items-center gap-3 px-2 text-sm font-bold tracking-tight text-white"
+			class="flex items-center gap-3 px-2 text-sm font-bold tracking-tight text-neutral-950 dark:text-white"
 		>
 			<img
 				src={logoUrl || '/logo-adasewa.jpg'}
 				alt={companyName}
-				class="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white/25"
+				class="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-2 dark:ring-white/25"
 			/>
 			<div class="min-w-0">
-				<p class="truncate text-sm font-semibold text-white">
+				<p class="truncate text-sm font-semibold text-neutral-950 dark:text-white">
 					{companyName}
 				</p>
 				<p
 					class="truncate text-xs font-semibold {isSuperAdmin
-						? 'text-neutral-400'
-						: 'text-emerald-400'}"
+						? 'text-neutral-500 dark:text-neutral-400'
+						: 'text-emerald-700 dark:text-emerald-400'}"
 				>
 					{isSuperAdmin ? 'Owner · Semua Cabang' : `📍 ${branchName ?? 'Admin Cabang'}`}
 				</p>
@@ -107,8 +110,8 @@
 						item.href,
 						item.exact
 					)
-						? 'bg-white font-bold text-black'
-						: 'text-neutral-300 hover:bg-white/10 hover:text-white'}"
+						? 'bg-neutral-950 font-bold text-white dark:bg-white dark:text-black'
+						: 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white'}"
 				>
 					<span>{item.label}</span>
 				</a>
@@ -116,25 +119,29 @@
 		</nav>
 	</div>
 
-	<div class="space-y-3 border-t border-white/10 pt-5">
+	<div class="space-y-3 border-t border-neutral-200 pt-5 dark:border-white/10">
+		<ThemeToggle variant="full" />
+
 		<a
 			href="/"
 			target="_blank"
 			rel="noopener noreferrer"
-			class="flex items-center justify-between rounded-full border border-white/20 bg-black px-4 py-2 text-sm font-bold text-neutral-200 transition hover:border-white hover:text-white"
+			class="flex items-center justify-between rounded-full border border-neutral-200 bg-surface px-4 py-2 text-sm font-bold text-neutral-800 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
 		>
 			<span>Lihat Situs Publik</span>
 			<span aria-hidden="true">↗</span>
 		</a>
 
-		<div class="rounded-[1.5rem] border border-white/15 bg-black p-4">
-			<p class="truncate text-xs font-bold text-white">{userName}</p>
-			<p class="truncate text-xs text-neutral-400">{userEmail}</p>
+		<div
+			class="rounded-[1.5rem] border border-neutral-200 bg-surface p-4 dark:border-white/15 dark:bg-black"
+		>
+			<p class="truncate text-xs font-bold text-neutral-950 dark:text-white">{userName}</p>
+			<p class="truncate text-xs text-neutral-500 dark:text-neutral-400">{userEmail}</p>
 			<button
 				type="button"
 				disabled={signingOut}
 				onclick={handleSignOut}
-				class="mt-3 w-full rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-neutral-200 transition hover:border-red-400 hover:text-red-300 disabled:opacity-50"
+				class="mt-3 w-full rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:border-red-500 hover:text-red-600 disabled:opacity-50 dark:border-white/20 dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:border-red-400 dark:hover:text-red-300"
 			>
 				{signingOut ? 'Keluar...' : 'Keluar'}
 			</button>

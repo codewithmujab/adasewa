@@ -183,14 +183,14 @@
 
 <form onsubmit={handleSubmit} class="space-y-5">
 	{#if errorMessage}
-		<div class="rounded-2xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-sm text-red-200">
+		<div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
 			{errorMessage}
 		</div>
 	{/if}
 
 	<div class="grid gap-4 sm:grid-cols-2">
 		<div>
-			<label for="pf-title" class="block text-sm font-semibold text-neutral-300">
+			<label for="pf-title" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 				Judul Proyek *
 			</label>
 			<input
@@ -200,15 +200,15 @@
 				value={title}
 				oninput={(e) => handleTitleInput(e.currentTarget.value)}
 				placeholder="Konser & Seminar Nasional"
-				class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 			/>
 			{#if fieldErrors.title?.[0]}
-				<p class="mt-1 text-xs text-red-400">{fieldErrors.title[0]}</p>
+				<p class="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.title[0]}</p>
 			{/if}
 		</div>
 
 		<div>
-			<label for="pf-slug" class="block text-sm font-semibold text-neutral-300">Slug URL</label>
+			<label for="pf-slug" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">Slug URL</label>
 			<input
 				id="pf-slug"
 				type="text"
@@ -218,17 +218,17 @@
 					slug = e.currentTarget.value;
 				}}
 				placeholder="konser-seminar-nasional"
-				class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 font-mono text-xs text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 font-mono text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 			/>
 			{#if fieldErrors.slug?.[0]}
-				<p class="mt-1 text-xs text-red-400">{fieldErrors.slug[0]}</p>
+				<p class="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.slug[0]}</p>
 			{/if}
 		</div>
 	</div>
 
 	<div class="grid gap-4 sm:grid-cols-2">
 		<div>
-			<label for="pf-client" class="block text-sm font-semibold text-neutral-300">
+			<label for="pf-client" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 				Nama Klien *
 			</label>
 			<input
@@ -237,15 +237,15 @@
 				required
 				bind:value={clientName}
 				placeholder="Universitas Indonesia / PT ..."
-				class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 			/>
 			{#if fieldErrors.clientName?.[0]}
-				<p class="mt-1 text-xs text-red-400">{fieldErrors.clientName[0]}</p>
+				<p class="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.clientName[0]}</p>
 			{/if}
 		</div>
 
 		<div>
-			<label for="pf-category" class="block text-sm font-semibold text-neutral-300">
+			<label for="pf-category" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 				Kategori *
 			</label>
 			<input
@@ -254,58 +254,58 @@
 				required
 				bind:value={category}
 				placeholder="Event Korporat / Konser / Wisuda"
-				class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 			/>
 			{#if fieldErrors.category?.[0]}
-				<p class="mt-1 text-xs text-red-400">{fieldErrors.category[0]}</p>
+				<p class="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.category[0]}</p>
 			{/if}
 		</div>
 	</div>
 
 	<div class="grid gap-4 sm:grid-cols-3">
 		<div>
-			<label for="pf-service" class="block text-sm font-semibold text-neutral-300">
+			<label for="pf-service" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 				Layanan Terkait
 			</label>
 			<select
 				id="pf-service"
 				bind:value={serviceId}
-				class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white [color-scheme:dark] focus:border-white focus:outline-none"
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 			>
-				<option value="" class="bg-neutral-950">— Tanpa relasi —</option>
+				<option value="" class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">— Tanpa relasi —</option>
 				{#each services as svc (svc.id)}
-					<option value={svc.id} class="bg-neutral-950">{svc.title}</option>
+					<option value={svc.id} class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">{svc.title}</option>
 				{/each}
 			</select>
 		</div>
 
 		<div>
-			<label for="pf-date" class="block text-sm font-semibold text-neutral-300">
+			<label for="pf-date" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 				Tanggal Selesai
 			</label>
 			<input
 				id="pf-date"
 				type="date"
 				bind:value={completedAt}
-				class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white [color-scheme:dark] focus:border-white focus:outline-none"
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 			/>
 		</div>
 
 		<div>
-			<label for="pf-order" class="block text-sm font-semibold text-neutral-300">Urutan</label>
+			<label for="pf-order" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">Urutan</label>
 			<input
 				id="pf-order"
 				type="number"
 				min="0"
 				max="9999"
 				bind:value={sortOrder}
-				class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white focus:border-white focus:outline-none"
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 			/>
 		</div>
 	</div>
 
 	<div>
-		<label for="pf-url" class="block text-sm font-semibold text-neutral-300">
+		<label for="pf-url" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 			URL Proyek Live (Opsional)
 		</label>
 		<input
@@ -313,30 +313,30 @@
 			type="url"
 			bind:value={projectUrl}
 			placeholder="https://contoh-proyek.id"
-			class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+			class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 		/>
 		{#if fieldErrors.projectUrl?.[0]}
-			<p class="mt-1 text-xs text-red-400">{fieldErrors.projectUrl[0]}</p>
+			<p class="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.projectUrl[0]}</p>
 		{/if}
 	</div>
 
 	<div>
-		<label for="pf-summary" class="block text-sm font-semibold text-neutral-300">Ringkasan *</label>
+		<label for="pf-summary" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">Ringkasan *</label>
 		<textarea
 			id="pf-summary"
 			rows="2"
 			required
 			bind:value={summary}
 			placeholder="Ringkasan tantangan & hasil proyek..."
-			class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+			class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 		></textarea>
 		{#if fieldErrors.summary?.[0]}
-			<p class="mt-1 text-xs text-red-400">{fieldErrors.summary[0]}</p>
+			<p class="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.summary[0]}</p>
 		{/if}
 	</div>
 
 	<div>
-		<label for="pf-content" class="block text-sm font-semibold text-neutral-300">
+		<label for="pf-content" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
 			Studi Kasus Lengkap *
 		</label>
 		<textarea
@@ -345,10 +345,10 @@
 			required
 			bind:value={content}
 			placeholder="Uraikan konteks, setup unit yang digunakan, dan hasil acara..."
-			class="mt-1.5 w-full rounded-2xl border border-white/20 bg-black px-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+			class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 		></textarea>
 		{#if fieldErrors.content?.[0]}
-			<p class="mt-1 text-xs text-red-400">{fieldErrors.content[0]}</p>
+			<p class="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.content[0]}</p>
 		{/if}
 	</div>
 
@@ -364,11 +364,11 @@
 	/>
 
 	<!-- Galeri Tambahan R2 -->
-	<div class="space-y-3 rounded-[1.5rem] border border-white/15 bg-black p-4">
+	<div class="space-y-3 rounded-[1.5rem] border border-neutral-200 bg-surface p-4 dark:border-white/15 dark:bg-black">
 		<div class="flex items-center justify-between">
 			<div>
-				<p class="text-xs font-bold text-white">Galeri Proyek ({gallery.length})</p>
-				<p class="text-xs text-neutral-400">
+				<p class="text-xs font-bold text-neutral-950 dark:text-white">Galeri Proyek ({gallery.length})</p>
+				<p class="text-xs text-neutral-500 dark:text-neutral-400">
 					Tambahkan tangkapan layar atau dokumentasi ke R2.
 				</p>
 			</div>
@@ -376,7 +376,7 @@
 				type="button"
 				disabled={uploadingGallery}
 				onclick={() => galleryInputEl?.click()}
-				class="rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-bold text-white transition hover:border-white hover:bg-white hover:text-black disabled:opacity-50"
+				class="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-xs font-bold text-neutral-950 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white disabled:opacity-50 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:border-white dark:hover:bg-white dark:hover:text-black"
 			>
 				{uploadingGallery ? 'Mengunggah...' : '+ Tambah Foto'}
 			</button>
@@ -390,13 +390,13 @@
 		</div>
 
 		{#if galleryError}
-			<p class="text-xs text-red-400">{galleryError}</p>
+			<p class="text-xs text-red-600 dark:text-red-400">{galleryError}</p>
 		{/if}
 
 		{#if gallery.length > 0}
 			<div class="grid gap-3 sm:grid-cols-2">
 				{#each gallery as item (item.imageKey)}
-					<div class="overflow-hidden rounded-2xl border border-white/15 bg-[#121216]">
+					<div class="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-white/15 dark:bg-[#121216]">
 						<img src={item.imageUrl} alt={item.alt} class="aspect-16/10 w-full object-cover" />
 						<div class="space-y-2 p-3">
 							<input
@@ -404,12 +404,12 @@
 								value={item.alt}
 								oninput={(e) => updateGalleryAlt(item.imageKey, e.currentTarget.value)}
 								placeholder="Keterangan / alt gambar"
-								class="w-full rounded-xl border border-white/20 bg-black px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
+								class="w-full rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 							/>
 							<button
 								type="button"
 								onclick={() => removeGalleryItem(item.imageKey)}
-								class="text-xs font-bold text-red-400 hover:text-red-300"
+								class="text-xs font-bold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
 							>
 								Hapus dari galeri
 							</button>
@@ -420,29 +420,29 @@
 		{/if}
 	</div>
 
-	<div class="flex flex-wrap gap-6 rounded-2xl border border-white/10 bg-black px-4 py-3.5">
-		<label class="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-200">
-			<input type="checkbox" bind:checked={isPublished} class="h-4 w-4 accent-white" />
+	<div class="flex flex-wrap gap-6 rounded-2xl border border-neutral-200/80 bg-surface px-4 py-3.5 dark:border-white/10 dark:bg-black">
+		<label class="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-700 dark:text-neutral-200">
+			<input type="checkbox" bind:checked={isPublished} class="h-4 w-4 accent-neutral-950 dark:accent-white" />
 			<span>Publikasikan ke website</span>
 		</label>
-		<label class="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-200">
-			<input type="checkbox" bind:checked={isFeatured} class="h-4 w-4 accent-white" />
+		<label class="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-700 dark:text-neutral-200">
+			<input type="checkbox" bind:checked={isFeatured} class="h-4 w-4 accent-neutral-950 dark:accent-white" />
 			<span>Tampilkan di beranda (Unggulan)</span>
 		</label>
 	</div>
 
-	<div class="flex items-center justify-end gap-3 border-t border-white/10 pt-5">
+	<div class="flex items-center justify-end gap-3 border-t border-neutral-200/80 pt-5 dark:border-white/10">
 		<button
 			type="button"
 			onclick={onCancel}
-			class="rounded-full border border-white/20 bg-black px-5 py-2.5 text-sm font-bold text-neutral-300 transition hover:border-white hover:text-white"
+			class="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
 		>
 			Batal
 		</button>
 		<button
 			type="submit"
 			disabled={submitting}
-			class="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200 disabled:opacity-60"
+			class="rounded-full bg-neutral-950 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 		>
 			{submitting ? 'Menyimpan...' : portfolio ? 'Simpan Perubahan' : 'Tambah Portofolio'}
 		</button>
