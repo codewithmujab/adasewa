@@ -1,13 +1,17 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import type { ApiResponse } from '#lib/types/api';
 	import { formatRupiah } from '#lib/utils/catalog';
 	import {
+		buildCustomerWhatsAppUrl,
 		formatDateId,
 		formatDateTimeId,
 		getOrderStatusMeta,
+		getPaymentDestinationInfo,
 		getPaymentMethodInfo,
+		getPaymentProviderLabel,
 		getPaymentStatusMeta
 	} from '#lib/utils/orders';
 	import { calculateEarnedPoints } from '#lib/utils/points';
@@ -23,18 +27,26 @@
 	let orders = $state<AdminOrderWithItems[]>([]);
 	let search = $state('');
 	let branchFilter = $state<string>('all');
-	let statusTab = $state<
+	type OrderStatusTab =
 		| 'all'
-		| 'pending_payment'
+		| 'needs_verification'
 		| 'waiting_verification'
+		| 'pending_payment'
 		| 'active_rental'
 		| 'return_requested'
-		| 'returned'
-	>('all');
+		| 'returned';
+	let statusTab = $state<OrderStatusTab>('all');
 
+	// Modal cepat: Cek & Verifikasi Pembayaran WhatsApp
+	let verifyingOrder = $state<AdminOrderWithItems | null>(null);
+	let verifyNote = $state('');
+	let verifyingAction = $state<'approve' | 'reject' | null>(null);
+
+	// Modal lengkap: Kelola & Pengembalian
 	let selectedOrder = $state<AdminOrderWithItems | null>(null);
 	let editOrderStatus = $state('pending_payment');
 	let editPaymentStatus = $state('unpaid');
+	let editPaymentProofNote = $state('');
 	let editLateFee = $state(0);
 	let editPointsToAward = $state(0);
 	let editReturnCondition = $state<string>('');
@@ -58,14 +70,39 @@
 		orders = data.orders;
 	});
 
+	$effect(() => {
+		const tabParam = page.url.searchParams.get('tab');
+		if (
+			tabParam === 'needs_verification' ||
+			tabParam === 'waiting_verification' ||
+			tabParam === 'pending_payment' ||
+			tabParam === 'active_rental' ||
+			tabParam === 'return_requested' ||
+			tabParam === 'returned'
+		) {
+			statusTab = tabParam;
+		}
+	});
+
+	function needsPaymentVerification(order: AdminOrderWithItems): boolean {
+		return (
+			order.orderStatus !== 'cancelled' &&
+			(order.paymentStatus === 'unpaid' ||
+				order.paymentStatus === 'waiting_verification' ||
+				order.paymentStatus === 'failed')
+		);
+	}
+
 	let branchScopedOrders = $derived(
 		branchFilter === 'all' ? orders : orders.filter((o) => o.branchId === branchFilter)
 	);
 
 	let counts = $derived({
 		all: branchScopedOrders.length,
-		waitingVerify: branchScopedOrders.filter((o) => o.paymentStatus === 'waiting_verification')
-			.length,
+		needsVerify: branchScopedOrders.filter((o) => needsPaymentVerification(o)).length,
+		waitingVerify: branchScopedOrders.filter(
+			(o) => o.orderStatus !== 'cancelled' && o.paymentStatus === 'waiting_verification'
+		).length,
 		active: branchScopedOrders.filter(
 			(o) => o.orderStatus === 'active_rental' || o.orderStatus === 'confirmed'
 		).length,
@@ -76,9 +113,14 @@
 	let filteredOrders = $derived.by(() => {
 		const q = search.trim().toLowerCase();
 		return branchScopedOrders.filter((order) => {
+			if (statusTab === 'needs_verification' && !needsPaymentVerification(order)) return false;
 			if (statusTab === 'pending_payment' && order.orderStatus !== 'pending_payment') return false;
-			if (statusTab === 'waiting_verification' && order.paymentStatus !== 'waiting_verification')
+			if (
+				statusTab === 'waiting_verification' &&
+				(order.orderStatus === 'cancelled' || order.paymentStatus !== 'waiting_verification')
+			) {
 				return false;
+			}
 			if (
 				statusTab === 'active_rental' &&
 				order.orderStatus !== 'active_rental' &&
@@ -105,10 +147,69 @@
 		toastMessage = message;
 	}
 
+	function openVerifyModal(order: AdminOrderWithItems): void {
+		verifyingOrder = order;
+		verifyNote = order.paymentProofNote ?? '';
+	}
+
+	async function handleVerifyDecision(decision: 'approve' | 'reject'): Promise<void> {
+		if (!verifyingOrder) return;
+		verifyingAction = decision;
+
+		const targetOrder = verifyingOrder;
+		const payload =
+			decision === 'approve'
+				? {
+						paymentStatus: 'paid',
+						orderStatus:
+							targetOrder.orderStatus === 'pending_payment'
+								? 'confirmed'
+								: targetOrder.orderStatus,
+						paymentProofNote:
+							verifyNote.trim() ||
+							targetOrder.paymentProofNote ||
+							'Pembayaran diverifikasi LUNAS oleh admin melalui bukti WhatsApp.'
+					}
+				: {
+						paymentStatus: 'failed',
+						paymentProofNote:
+							verifyNote.trim() ||
+							'Bukti pembayaran di WhatsApp belum sesuai / belum jelas. Mohon kirim ulang bukti transfer.'
+					};
+
+		try {
+			const response = await fetch(`/api/orders/${targetOrder.id}`, {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(payload)
+			});
+			const result = (await response.json()) as ApiResponse<AdminOrderWithItems>;
+			if (!response.ok || !result.success || !result.data) {
+				showToast(result.message || 'Gagal memperbarui status verifikasi pembayaran.', 'error');
+				return;
+			}
+
+			const updated = result.data;
+			orders = orders.map((row) => (row.id === updated.id ? updated : row));
+			verifyingOrder = null;
+			showToast(
+				decision === 'approve'
+					? `Pembayaran ${updated.orderCode} diverifikasi LUNAS & pesanan dikonfirmasi!`
+					: `Status pembayaran ${updated.orderCode} ditandai perlu bukti ulang.`,
+				decision === 'approve' ? 'success' : 'info'
+			);
+		} catch {
+			showToast('Gangguan jaringan saat memverifikasi pembayaran.', 'error');
+		} finally {
+			verifyingAction = null;
+		}
+	}
+
 	function openManageModal(order: AdminOrderWithItems): void {
 		selectedOrder = order;
 		editOrderStatus = order.orderStatus;
 		editPaymentStatus = order.paymentStatus;
+		editPaymentProofNote = order.paymentProofNote ?? '';
 		editLateFee = order.lateFee;
 		editReturnCondition = order.returnCondition ?? '';
 		editPointsToAward = order.pointsAwardedAt
@@ -153,6 +254,7 @@
 				body: JSON.stringify({
 					orderStatus: editOrderStatus,
 					paymentStatus: editPaymentStatus,
+					paymentProofNote: editPaymentProofNote.trim() || null,
 					lateFee: Math.max(0, Math.trunc(Number(editLateFee) || 0)),
 					pointsToAward: selectedOrder.pointsAwardedAt
 						? undefined
@@ -246,12 +348,24 @@
 			<p class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Total Transaksi</p>
 			<p class="mt-2 text-2xl font-bold text-neutral-950 dark:text-white">{counts.all}</p>
 		</div>
-		<div
-			class="rounded-[2rem] border border-neutral-200/90 bg-white p-5 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+		<button
+			type="button"
+			onclick={() => (statusTab = 'needs_verification')}
+			class="rounded-[2rem] border p-5 text-left shadow-sm transition dark:shadow-none {counts.needsVerify >
+			0
+				? 'border-emerald-300 bg-emerald-50 hover:border-emerald-500 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:hover:border-emerald-300'
+				: 'border-neutral-200/90 bg-white hover:border-neutral-400 dark:border-white/15 dark:bg-[#0c0c0f] dark:hover:border-white/35'}"
 		>
-			<p class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Verifikasi Bayar</p>
-			<p class="mt-2 text-2xl font-bold text-sky-700 dark:text-sky-400">{counts.waitingVerify}</p>
-		</div>
+			<p class="text-sm font-medium text-neutral-600 dark:text-neutral-300">
+				Perlu Verifikasi Bayar
+			</p>
+			<p class="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+				{counts.needsVerify}
+			</p>
+			<p class="mt-0.5 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+				{counts.waitingVerify} sudah konfirmasi kirim WA
+			</p>
+		</button>
 		<div
 			class="rounded-[2rem] border border-neutral-200/90 bg-white p-5 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
 		>
@@ -284,22 +398,16 @@
 		<div class="flex flex-wrap gap-1.5">
 			{#each [
 				{ id: 'all', label: 'Semua' },
+				{ id: 'needs_verification', label: `Perlu Verifikasi (${counts.needsVerify})` },
+				{ id: 'waiting_verification', label: 'Sudah Kirim Bukti WA' },
 				{ id: 'pending_payment', label: 'Belum Bayar' },
-				{ id: 'waiting_verification', label: 'Verifikasi Bayar' },
 				{ id: 'active_rental', label: 'Aktif / Disewa' },
 				{ id: 'return_requested', label: 'Ajukan Kembali' },
 				{ id: 'returned', label: 'Selesai' }
 			] as tab (tab.id)}
 				<button
 					type="button"
-					onclick={() =>
-						(statusTab = tab.id as
-							| 'all'
-							| 'pending_payment'
-							| 'waiting_verification'
-							| 'active_rental'
-							| 'return_requested'
-							| 'returned')}
+					onclick={() => (statusTab = tab.id as OrderStatusTab)}
 					class="rounded-full px-3.5 py-1.5 text-xs font-bold transition {statusTab === tab.id
 						? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
 						: 'border border-neutral-200 bg-surface text-neutral-600 hover:border-neutral-400 hover:text-neutral-950 dark:border-white/15 dark:bg-black dark:text-neutral-300 dark:hover:border-white/40 dark:hover:text-white'}"
@@ -332,6 +440,8 @@
 						{#each filteredOrders as order (order.id)}
 							{@const orderMeta = getOrderStatusMeta(order.orderStatus)}
 							{@const payMeta = getPaymentStatusMeta(order.paymentStatus)}
+							{@const payMethodRow = getPaymentMethodInfo(order.paymentMethod)}
+							{@const canVerifyNow = needsPaymentVerification(order)}
 							<tr class="transition hover:bg-surface/80 dark:hover:bg-white/[0.03]">
 								<td class="px-5 py-4">
 									<div class="flex flex-wrap items-center gap-1.5">
@@ -373,6 +483,9 @@
 									>
 										{payMeta.label}
 									</span>
+									<p class="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+										{payMethodRow.label}
+									</p>
 								</td>
 								<td class="px-4 py-4">
 									<span
@@ -390,7 +503,16 @@
 									{/if}
 								</td>
 								<td class="px-5 py-4 text-right">
-									<div class="inline-flex items-center gap-2">
+									<div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+										{#if canVerifyNow}
+											<button
+												type="button"
+												onclick={() => openVerifyModal(order)}
+												class="rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-emerald-400 dark:text-black dark:hover:bg-emerald-300"
+											>
+												✓ Verifikasi Bayar
+											</button>
+										{/if}
 										<a
 											href={`/invoice/${order.orderCode}`}
 											target="_blank"
@@ -425,6 +547,166 @@
 	{/if}
 </div>
 
+<!-- Modal Cek & Verifikasi Pembayaran WhatsApp -->
+<Modal
+	open={Boolean(verifyingOrder)}
+	title={verifyingOrder ? `Verifikasi Pembayaran ${verifyingOrder.orderCode}` : 'Verifikasi Pembayaran'}
+	subtitle="Cocokkan data pembayaran berikut dengan bukti transfer yang dilampirkan pemesan di WhatsApp."
+	onClose={() => (verifyingOrder = null)}
+>
+	{#if verifyingOrder}
+		{@const vPayMethod = getPaymentMethodInfo(verifyingOrder.paymentMethod)}
+		{@const vPayDest = getPaymentDestinationInfo(
+			verifyingOrder.paymentMethod,
+			data.settings,
+			verifyingOrder.branchName,
+			verifyingOrder.branchAddress
+		)}
+		{@const vPayStatus = getPaymentStatusMeta(verifyingOrder.paymentStatus)}
+		{@const customerWaChat = buildCustomerWhatsAppUrl(
+			verifyingOrder.customerPhone,
+			`Halo Kak ${verifyingOrder.customerName}, kami dari Admin ${data.companyName}${verifyingOrder.branchName ? ` (${verifyingOrder.branchName})` : ''} terkait verifikasi pembayaran pesanan ${verifyingOrder.orderCode} sebesar ${formatRupiah(verifyingOrder.totalAmount)}.`
+		)}
+
+		<div class="space-y-5">
+			<!-- Nominal & Status -->
+			<div
+				class="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border-2 border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-400/30 dark:bg-emerald-500/10"
+			>
+				<div>
+					<p class="text-[11px] font-bold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
+						Total Tagihan yang Harus Masuk
+					</p>
+					<p class="mt-0.5 text-2xl font-extrabold text-neutral-950 dark:text-white">
+						{formatRupiah(verifyingOrder.totalAmount)}
+					</p>
+					<p class="mt-0.5 font-mono text-xs text-neutral-600 dark:text-neutral-300">
+						Ref: {verifyingOrder.paymentReference ?? `PAY-${verifyingOrder.orderCode}`} ·
+						{getPaymentProviderLabel(verifyingOrder.paymentProvider)}
+					</p>
+				</div>
+				<span class="rounded-full border px-3 py-1 text-xs font-bold {vPayStatus.badgeClass}">
+					{vPayStatus.label}
+				</span>
+			</div>
+
+			<!-- Data Pemesan & Tujuan Bayar -->
+			<div
+				class="grid gap-3 rounded-[1.5rem] border border-neutral-200/80 bg-surface p-4 text-xs sm:grid-cols-2 dark:border-white/10 dark:bg-black"
+			>
+				<div class="space-y-1">
+					<p class="text-neutral-500 dark:text-neutral-400">Data Pemesan</p>
+					<p class="font-bold text-neutral-950 dark:text-white">{verifyingOrder.customerName}</p>
+					<p class="text-neutral-600 dark:text-neutral-300">{verifyingOrder.customerPhone}</p>
+					<p class="text-neutral-500 dark:text-neutral-400">{verifyingOrder.customerEmail}</p>
+					{#if customerWaChat}
+						<a
+							href={customerWaChat}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="mt-1.5 inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-600 hover:text-white dark:border-emerald-400/35 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400 dark:hover:text-black"
+						>
+							Buka Chat WA Pemesan →
+						</a>
+					{/if}
+				</div>
+
+				<div class="space-y-1">
+					<p class="text-neutral-500 dark:text-neutral-400">Tujuan &amp; Metode Pembayaran</p>
+					<p class="font-bold text-neutral-950 dark:text-white">{vPayMethod.label}</p>
+					<p class="font-mono font-semibold text-neutral-800 dark:text-neutral-200">
+						{vPayDest.detailLine}
+					</p>
+					<p class="text-neutral-500 dark:text-neutral-400">
+						Jadwal: {formatDateId(verifyingOrder.startDate)} – {formatDateId(verifyingOrder.endDate)}
+						({verifyingOrder.durationDays} hari)
+					</p>
+				</div>
+
+				{#if verifyingOrder.paymentProofNote}
+					<div
+						class="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-sky-900 sm:col-span-2 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-100"
+					>
+						<strong class="text-sky-950 dark:text-white">Catatan Bukti WA dari Pemesan:</strong>
+						{verifyingOrder.paymentProofNote}
+					</div>
+				{/if}
+			</div>
+
+			<!-- Ringkasan Barang -->
+			<div class="rounded-[1.5rem] border border-neutral-200/80 bg-white p-4 text-xs dark:border-white/10 dark:bg-[#121216]">
+				<p class="font-bold text-neutral-950 dark:text-white">
+					Barang Disewa ({verifyingOrder.items.length} jenis)
+				</p>
+				<ul class="mt-2 divide-y divide-neutral-200/70 dark:divide-white/10">
+					{#each verifyingOrder.items as line (line.id)}
+						<li class="flex items-center justify-between gap-2 py-1.5">
+							<span class="text-neutral-700 dark:text-neutral-300">
+								{line.itemName}{#if line.variant} ({line.variant}){/if} × {line.quantity} unit
+							</span>
+							<span class="font-semibold text-neutral-950 dark:text-white">
+								{formatRupiah(line.lineTotal)}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
+
+			<!-- Catatan Verifikasi Admin -->
+			<div>
+				<label
+					for="adm-verify-note"
+					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+				>
+					Catatan Hasil Cek Bukti WhatsApp (Opsional)
+				</label>
+				<textarea
+					id="adm-verify-note"
+					rows="2"
+					bind:value={verifyNote}
+					placeholder="Contoh: Mutasi BCA Rp 425.000 a.n. Budi masuk & bukti transfer di WA sesuai."
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				></textarea>
+			</div>
+
+			<!-- Tombol Aksi Verifikasi -->
+			<div
+				class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200/80 pt-4 dark:border-white/10"
+			>
+				<button
+					type="button"
+					disabled={verifyingAction !== null}
+					onclick={() => handleVerifyDecision('reject')}
+					class="rounded-full border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-600 hover:text-white disabled:opacity-60 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500 dark:hover:text-white"
+				>
+					{verifyingAction === 'reject' ? 'Menyimpan...' : '✗ Tolak / Minta Bukti Ulang'}
+				</button>
+
+				<div class="flex items-center gap-2">
+					<button
+						type="button"
+						disabled={verifyingAction !== null}
+						onclick={() => (verifyingOrder = null)}
+						class="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold text-neutral-700 transition hover:border-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-300"
+					>
+						Batal
+					</button>
+					<button
+						type="button"
+						disabled={verifyingAction !== null}
+						onclick={() => handleVerifyDecision('approve')}
+						class="rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60 dark:bg-emerald-400 dark:text-black dark:hover:bg-emerald-300"
+					>
+						{verifyingAction === 'approve'
+							? 'Memverifikasi...'
+							: '✓ Verifikasi Lunas & Konfirmasi Pesanan'}
+					</button>
+				</div>
+			</div>
+		</div>
+	{/if}
+</Modal>
+
 <Modal
 	open={Boolean(selectedOrder)}
 	title={selectedOrder ? `Kelola Pesanan ${selectedOrder.orderCode}` : 'Kelola Pesanan'}
@@ -433,6 +715,10 @@
 >
 	{#if selectedOrder}
 		{@const payMethod = getPaymentMethodInfo(selectedOrder.paymentMethod)}
+		{@const manageWaChat = buildCustomerWhatsAppUrl(
+			selectedOrder.customerPhone,
+			`Halo Kak ${selectedOrder.customerName}, kami dari Admin ${data.companyName} terkait pesanan sewa ${selectedOrder.orderCode}.`
+		)}
 		<form onsubmit={handleSaveOrder} class="space-y-5">
 			<!-- Ringkasan Pemesan -->
 			<div
@@ -446,6 +732,16 @@
 						<p class="text-neutral-500 dark:text-neutral-400">
 							Darurat: {selectedOrder.emergencyPhone}
 						</p>
+					{/if}
+					{#if manageWaChat}
+						<a
+							href={manageWaChat}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="mt-1.5 inline-flex rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-600 hover:text-white dark:border-emerald-400/35 dark:bg-emerald-400/15 dark:text-emerald-300"
+						>
+							Chat WA Pemesan →
+						</a>
 					{/if}
 				</div>
 				<div>
@@ -501,6 +797,11 @@
 					<select
 						id="adm-pay-status"
 						bind:value={editPaymentStatus}
+						onchange={(e) => {
+							if (e.currentTarget.value === 'paid' && editOrderStatus === 'pending_payment') {
+								editOrderStatus = 'confirmed';
+							}
+						}}
 						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 					>
 						<option value="unpaid" class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
@@ -510,13 +811,13 @@
 							value="waiting_verification"
 							class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white"
 						>
-							Menunggu Verifikasi
+							Menunggu Verifikasi WA
 						</option>
 						<option value="paid" class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
-							Lunas (Paid)
+							Lunas (Terverifikasi)
 						</option>
 						<option value="failed" class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
-							Gagal
+							Gagal / Perlu Bukti Ulang
 						</option>
 						<option value="refunded" class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
 							Refund
@@ -574,6 +875,22 @@
 						</option>
 					</select>
 				</div>
+			</div>
+
+			<div>
+				<label
+					for="adm-pay-note"
+					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+				>
+					Catatan Bukti Bayar / Verifikasi WhatsApp
+				</label>
+				<input
+					id="adm-pay-note"
+					type="text"
+					bind:value={editPaymentProofNote}
+					placeholder="Mis. Bukti transfer BCA a.n. Pemesan sudah dicek di WA"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				/>
 			</div>
 
 			<!-- Verifikasi Pengembalian Per Barang -->

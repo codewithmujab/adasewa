@@ -344,7 +344,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				pointsEarned: 0,
 				totalAmount,
 				paymentMethod: input.paymentMethod,
-				paymentProvider: 'manual',
+				paymentProvider: 'whatsapp_manual',
 				paymentReference,
 				paymentStatus: 'unpaid',
 				orderStatus: 'pending_payment'

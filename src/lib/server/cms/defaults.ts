@@ -31,7 +31,17 @@ export function getFallbackCompanySettings(): CompanySettings {
 		socialLinks: {
 			instagram: 'https://www.instagram.com/adasewa.id/',
 			whatsapp: 'https://wa.me/6285777139748',
-			bookingForm: ADASEWA_GOOGLE_FORM_URL
+			bookingForm: ADASEWA_GOOGLE_FORM_URL,
+			manualPayment: {
+				bankName: 'BCA',
+				bankAccountNumber: '8820-1234-56',
+				bankAccountHolder: 'Adasewa Indonesia',
+				ewalletProvider: 'GoPay / OVO / DANA / ShopeePay',
+				ewalletNumber: '0857-7713-9748',
+				ewalletHolder: 'Adasewa.id',
+				paymentNote:
+					'Lampirkan foto atau screenshot bukti pembayaran di WhatsApp agar admin dapat segera mengecek dan memverifikasi pesanan Anda.'
+			}
 		},
 		metaTitle: 'Adasewa.id — Pusat Sewa Barang Terlengkap | Delivery DKI, Jabar, Jateng & DIY',
 		metaDescription:

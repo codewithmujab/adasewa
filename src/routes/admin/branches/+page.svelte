@@ -181,7 +181,7 @@
 			<strong class="text-neutral-950 dark:text-white"
 				>harga sewa, stok unit, alamat kios, nomor WhatsApp CS, dan transaksi operasionalnya
 				sendiri</strong
-			>. Seluruh pembayaran transfer/QRIS/VA dari semua cabang tetap masuk ke
+			>. Seluruh pembayaran manual (transfer/QRIS/e-wallet via WhatsApp) dari semua cabang tetap masuk ke
 			<strong class="text-neutral-950 dark:text-white"
 				>Rekening Pembayaran Terpusat {data.companyName}</strong
 			>.

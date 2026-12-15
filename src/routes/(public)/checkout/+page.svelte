@@ -9,9 +9,13 @@
 		DELIVERY_REGIONS,
 		INFO_SOURCES,
 		PAYMENT_METHODS,
+		buildOrderPaymentWhatsAppUrl,
 		formatDateId,
 		getDeliveryFee,
+		getPaymentDestinationInfo,
+		getPaymentInstruction,
 		getTodayIsoDate,
+		resolvePaymentWhatsAppNumber,
 		type PaymentMethodId
 	} from '#lib/utils/orders';
 	import {
@@ -90,6 +94,19 @@
 	let submitting = $state(false);
 	let submitError = $state<string | null>(null);
 	let fieldErrors = $state<Record<string, string[]>>({});
+	let copiedField = $state<string | null>(null);
+
+	async function copyText(key: string, value: string): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(value);
+			copiedField = key;
+			setTimeout(() => {
+				if (copiedField === key) copiedField = null;
+			}, 2000);
+		} catch {
+			// Abaikan jika browser membatasi clipboard
+		}
+	}
 
 	$effect(() => {
 		if (data.currentUser) {
@@ -116,6 +133,20 @@
 		PAYMENT_METHODS.filter((method) =>
 			deliveryMethod === 'delivery' ? method.deliveryAllowed : method.pickupAllowed
 		)
+	);
+	let selectedPayDestination = $derived(
+		getPaymentDestinationInfo(
+			paymentMethod,
+			data.settings,
+			activeBranch?.name,
+			activeBranch?.address
+		)
+	);
+	let selectedPayInstruction = $derived(
+		getPaymentInstruction(paymentMethod, data.settings, activeBranch?.name, activeBranch?.address)
+	);
+	let targetPaymentWa = $derived(
+		resolvePaymentWhatsAppNumber(data.settings, activeBranch?.whatsapp)
 	);
 
 	$effect(() => {
@@ -277,9 +308,18 @@
 				return;
 			}
 
-			const createdCode = result.data.orderCode;
+			const createdOrder = result.data;
+			const createdCode = createdOrder.orderCode;
+			const waUrl = buildOrderPaymentWhatsAppUrl({
+				order: createdOrder,
+				items: createdOrder.items,
+				settings: data.settings
+			});
+
 			rentalCart.clear();
-			await goto(`/akun/pesanan/${createdCode}`, { refreshAll: true });
+			const openedWa = window.open(waUrl, '_blank', 'noopener,noreferrer');
+			const query = openedWa ? '?wa=1' : '?wa=1&openWa=1';
+			await goto(`/akun/pesanan/${createdCode}${query}`, { refreshAll: true });
 		} catch {
 			submitError = 'Gangguan jaringan saat menyimpan transaksi pesanan.';
 		} finally {
@@ -761,27 +801,54 @@
 								{/if}
 							</section>
 
-							<!-- 4. Metode Pembayaran -->
+							<!-- 4. Metode Pembayaran (Manual Direct WhatsApp) -->
 							<section
 								class="rounded-[2rem] border border-neutral-200/90 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
 							>
 								<div class="flex flex-wrap items-center justify-between gap-2">
 									<div>
 										<h2 class="text-base font-bold text-neutral-950 dark:text-white">
-											4. Metode Pembayaran
+											4. Pembayaran Manual via WhatsApp
 										</h2>
 										<p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-											Pembayaran seluruh cabang menggunakan <strong
-												class="text-neutral-950 dark:text-white"
-												>Rekening Terpusat Adasewa.id</strong
-											>.
+											Pembayaran diproses manual ke
+											<strong class="text-neutral-950 dark:text-white"
+												>Rekening Resmi {data.settings.companyName}</strong
+											>
+											dengan konfirmasi langsung ke WhatsApp Admin (+{targetPaymentWa}).
 										</p>
 									</div>
 									<span
-										class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
+										class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300"
 									>
-										Rekening Terpusat · Siap PG
+										Manual · Direct WhatsApp
 									</span>
+								</div>
+
+								<div
+									class="mt-4 rounded-[1.5rem] border border-emerald-200 bg-emerald-50/80 p-4 text-xs leading-relaxed text-emerald-900 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-100"
+								>
+									<p class="font-bold text-emerald-800 dark:text-emerald-300">
+										Alur Pembayaran Manual (Sementara)
+									</p>
+									<ol class="mt-1.5 list-decimal space-y-1 pl-4 text-neutral-700 dark:text-neutral-300">
+										<li>
+											Klik tombol <strong class="text-neutral-950 dark:text-white"
+												>Buat Pesanan &amp; Bayar via WhatsApp</strong
+											> — pesan WhatsApp otomatis terisi lengkap dengan data pesanan &amp; data pembayaran.
+										</li>
+										<li>
+											Lakukan pembayaran sesuai nominal tagihan, lalu
+											<strong class="text-neutral-950 dark:text-white"
+												>lampirkan bukti transfer di chat WhatsApp</strong
+											>.
+										</li>
+										<li>
+											Admin akan melakukan <strong class="text-neutral-950 dark:text-white"
+												>cek verifikasi pembayaran</strong
+											> dan mengaktifkan status pesanan Anda menjadi Lunas &amp; Terkonfirmasi.
+										</li>
+									</ol>
 								</div>
 
 								<div class="mt-4 space-y-2.5">
@@ -809,6 +876,97 @@
 											</div>
 										</label>
 									{/each}
+								</div>
+
+								<!-- Preview Data Pembayaran Tujuan -->
+								<div
+									class="mt-4 rounded-[1.5rem] border border-neutral-200 bg-surface p-4 dark:border-white/15 dark:bg-black/70"
+								>
+									<div class="flex flex-wrap items-start justify-between gap-3">
+										<div>
+											<p
+												class="text-[11px] font-bold tracking-wider text-neutral-500 uppercase dark:text-neutral-400"
+											>
+												Data Pembayaran Tujuan
+											</p>
+											<p class="mt-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+												{selectedPayDestination.title}
+											</p>
+											<p class="mt-0.5 font-mono text-base font-bold text-neutral-950 dark:text-white">
+												{selectedPayDestination.primaryValue}
+											</p>
+											<p class="text-xs text-neutral-500 dark:text-neutral-400">
+												{selectedPayDestination.holderLine}
+											</p>
+										</div>
+										{#if selectedPayDestination.copyValue}
+											<button
+												type="button"
+												onclick={() =>
+													copyText('account', selectedPayDestination.copyValue ?? '')}
+												class="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-white dark:hover:bg-white dark:hover:text-black"
+											>
+												{copiedField === 'account'
+													? '✓ Tersalin'
+													: (selectedPayDestination.copyLabel ?? 'Salin')}
+											</button>
+										{/if}
+									</div>
+
+									{#if paymentMethod === 'qris'}
+										{#if selectedPayDestination.qrisImageUrl}
+											<div
+												class="mt-4 rounded-2xl border border-neutral-200 bg-white p-4 text-center text-neutral-950"
+											>
+												<p class="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">
+													Scan QRIS — {selectedPayDestination.qrisMerchantName ||
+														data.settings.companyName}
+												</p>
+												<img
+													src={selectedPayDestination.qrisImageUrl}
+													alt={`QRIS ${selectedPayDestination.qrisMerchantName || data.settings.companyName}`}
+													class="mx-auto mt-3 max-h-72 w-auto max-w-full rounded-xl border border-neutral-100 object-contain"
+												/>
+												<p class="mt-3 text-sm font-extrabold text-neutral-950">
+													Total Bayar: {formatRupiah(grandTotal)}
+												</p>
+												<p class="mt-0.5 text-[11px] text-neutral-500">
+													Scan dari BCA Mobile, Livin, BRImo, GoPay, OVO, DANA, atau ShopeePay lalu
+													simpan bukti bayar untuk dilampirkan di WhatsApp.
+												</p>
+												<div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+													<a
+														href={selectedPayDestination.qrisImageUrl}
+														download="qris-pembayaran.png"
+														class="rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
+													>
+														Unduh / Simpan QRIS
+													</a>
+													<a
+														href={selectedPayDestination.qrisImageUrl}
+														target="_blank"
+														rel="noopener noreferrer"
+														class="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 transition hover:border-neutral-950"
+													>
+														Buka Ukuran Penuh ↗
+													</a>
+												</div>
+											</div>
+										{:else}
+											<div
+												class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200"
+											>
+												Gambar QRIS belum diunggah oleh admin. Setelah klik buat pesanan, silakan
+												minta kode QRIS langsung melalui chat WhatsApp Admin yang terbuka.
+											</div>
+										{/if}
+									{/if}
+
+									<p
+										class="mt-3 border-t border-neutral-200/80 pt-3 text-xs leading-relaxed text-neutral-600 dark:border-white/10 dark:text-neutral-300"
+									>
+										{selectedPayInstruction}
+									</p>
 								</div>
 
 								<!-- Kode Promo & Voucher Diskon -->
@@ -1000,11 +1158,11 @@
 							<button
 								type="submit"
 								disabled={submitting}
-								class="flex w-full items-center justify-center rounded-full bg-neutral-950 px-7 py-4 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+								class="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-7 py-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60 dark:bg-emerald-500 dark:text-black dark:hover:bg-emerald-400"
 							>
 								{submitting
-									? 'Mencatat Transaksi Pesanan...'
-									: `Buat Pesanan & Lanjut Pembayaran (${formatRupiah(grandTotal)}) →`}
+									? 'Menyiapkan Data Pembayaran WhatsApp...'
+									: `Buat Pesanan & Bayar via WhatsApp (${formatRupiah(grandTotal)}) →`}
 							</button>
 						</form>
 					{/if}

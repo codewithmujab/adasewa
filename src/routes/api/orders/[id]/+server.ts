@@ -107,7 +107,12 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		}
 
 		if (existing.paymentStatus === 'paid') {
-			return apiError('Pembayaran untuk pesanan ini sudah lunas.', { status: 400 });
+			return apiError('Pembayaran untuk pesanan ini sudah diverifikasi lunas.', { status: 400 });
+		}
+		if (existing.orderStatus === 'cancelled') {
+			return apiError('Pesanan yang sudah dibatalkan tidak dapat dikonfirmasi pembayarannya.', {
+				status: 400
+			});
 		}
 
 		const [updated] = await locals.db
@@ -130,7 +135,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 			{ ...updated, items },
 			{
 				status: 200,
-				message: 'Konfirmasi pembayaran berhasil dikirim. Menunggu verifikasi admin.',
+				message: 'Konfirmasi pengiriman bukti via WhatsApp tercatat. Menunggu cek verifikasi admin.',
 				headers: { 'Cache-Control': 'private, no-store' }
 			}
 		);
@@ -163,15 +168,23 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 
 	if (input.paymentStatus !== undefined) {
 		updatePayload.paymentStatus = input.paymentStatus;
-		if (input.paymentStatus === 'paid' && !existing.paidAt) {
-			updatePayload.paidAt = new Date();
-			if (!input.orderStatus && existing.orderStatus === 'pending_payment') {
+		if (input.paymentStatus === 'paid') {
+			if (!existing.paidAt) {
+				updatePayload.paidAt = new Date();
+			}
+			if (
+				existing.orderStatus === 'pending_payment' &&
+				(!input.orderStatus || input.orderStatus === 'pending_payment')
+			) {
 				updatePayload.orderStatus = 'confirmed';
 			}
+		} else if (input.paymentStatus === 'unpaid' || input.paymentStatus === 'failed') {
+			updatePayload.paidAt = null;
 		}
 	}
 
 	if (input.paymentReference !== undefined) updatePayload.paymentReference = input.paymentReference;
+	if (input.paymentProofNote !== undefined) updatePayload.paymentProofNote = input.paymentProofNote;
 	if (input.depositAmount !== undefined) updatePayload.depositAmount = input.depositAmount;
 	if (input.returnCondition !== undefined) updatePayload.returnCondition = input.returnCondition;
 	if (input.returnNotes !== undefined) updatePayload.returnNotes = input.returnNotes;
@@ -284,10 +297,13 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		.from(rentalOrderItems)
 		.where(eq(rentalOrderItems.orderId, existing.id));
 
+	const justVerifiedPayment = input.paymentStatus === 'paid' && existing.paymentStatus !== 'paid';
 	const successMessage =
 		awardedPointsNow > 0
 			? `Transaksi diperbarui & +${awardedPointsNow} Poin otomatis masuk ke Rekening Poin penyewa.`
-			: 'Transaksi dan status pengembalian berhasil diperbarui.';
+			: justVerifiedPayment
+				? `Pembayaran pesanan ${existing.orderCode} berhasil diverifikasi LUNAS.`
+				: 'Transaksi dan status pengembalian berhasil diperbarui.';
 
 	return apiSuccess(
 		{ ...updated, items: updatedItems },

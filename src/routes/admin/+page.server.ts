@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import {
 	branches,
 	portfolios,
@@ -18,6 +18,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	const [
 		totalOrdersRes,
+		needsVerifyOrdersRes,
+		waitingVerifyOrdersRes,
 		activeOrdersRes,
 		returnReqRes,
 		totalCatalogRes,
@@ -33,6 +35,36 @@ export const load: PageServerLoad = async ({ locals }) => {
 		orderBranchCond
 			? locals.db.select({ total: count() }).from(rentalOrders).where(orderBranchCond)
 			: locals.db.select({ total: count() }).from(rentalOrders),
+		locals.db
+			.select({ total: count() })
+			.from(rentalOrders)
+			.where(
+				orderBranchCond
+					? and(
+							orderBranchCond,
+							ne(rentalOrders.orderStatus, 'cancelled'),
+							inArray(rentalOrders.paymentStatus, ['unpaid', 'waiting_verification', 'failed'])
+						)
+					: and(
+							ne(rentalOrders.orderStatus, 'cancelled'),
+							inArray(rentalOrders.paymentStatus, ['unpaid', 'waiting_verification', 'failed'])
+						)
+			),
+		locals.db
+			.select({ total: count() })
+			.from(rentalOrders)
+			.where(
+				orderBranchCond
+					? and(
+							orderBranchCond,
+							ne(rentalOrders.orderStatus, 'cancelled'),
+							eq(rentalOrders.paymentStatus, 'waiting_verification')
+						)
+					: and(
+							ne(rentalOrders.orderStatus, 'cancelled'),
+							eq(rentalOrders.paymentStatus, 'waiting_verification')
+						)
+			),
 		locals.db
 			.select({ total: count() })
 			.from(rentalOrders)
@@ -92,6 +124,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		stats: {
 			totalOrders: Number(totalOrdersRes[0]?.total ?? 0),
+			needsVerificationOrders: Number(needsVerifyOrdersRes[0]?.total ?? 0),
+			waitingVerificationOrders: Number(waitingVerifyOrdersRes[0]?.total ?? 0),
 			activeOrders: Number(activeOrdersRes[0]?.total ?? 0),
 			returnRequestedOrders: Number(returnReqRes[0]?.total ?? 0),
 			totalCatalog: Number(totalCatalogRes[0]?.total ?? 0),

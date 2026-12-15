@@ -9,6 +9,7 @@
 		formatDateId,
 		formatDateTimeId,
 		getOrderStatusMeta,
+		getPaymentInstruction,
 		getPaymentMethodInfo,
 		getPaymentStatusMeta,
 		getReturnConditionLabel
@@ -25,6 +26,9 @@
 	let payMeta = $derived(getPaymentStatusMeta(order.paymentStatus));
 	let orderMeta = $derived(getOrderStatusMeta(order.orderStatus));
 	let payMethod = $derived(getPaymentMethodInfo(order.paymentMethod));
+	let payInstruction = $derived(
+		getPaymentInstruction(order.paymentMethod, settings, order.branchName, order.branchAddress)
+	);
 </script>
 
 <div
@@ -207,7 +211,8 @@
 						</p>
 					{:else}
 						<p>
-							• <strong class="text-neutral-900">Rekening Pusat:</strong> {payMethod.instruction}
+							• <strong class="text-neutral-900">Pembayaran Manual via WhatsApp:</strong>
+							{payInstruction}
 						</p>
 					{/if}
 

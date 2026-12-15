@@ -22,6 +22,20 @@ export interface PortfolioMediaItem {
 	alt: string;
 }
 
+export interface ManualPaymentSettings {
+	bankName?: string;
+	bankAccountNumber?: string;
+	bankAccountHolder?: string;
+	ewalletProvider?: string;
+	ewalletNumber?: string;
+	ewalletHolder?: string;
+	qrisMerchantName?: string;
+	qrisImageKey?: string;
+	qrisImageUrl?: string;
+	whatsappNumber?: string;
+	paymentNote?: string;
+}
+
 export interface CompanySocialLinks {
 	instagram?: string;
 	tiktok?: string;
@@ -31,6 +45,7 @@ export interface CompanySocialLinks {
 	github?: string;
 	whatsapp?: string;
 	bookingForm?: string;
+	manualPayment?: ManualPaymentSettings;
 }
 
 export interface RentalItemSpec {

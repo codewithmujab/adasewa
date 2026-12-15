@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { httpUrlSchema, mediaUrlSchema } from '#lib/schemas/common';
 
 const optionalSocialUrlSchema = z
-	.union([httpUrlSchema, z.literal(''), z.undefined()])
-	.transform((val) => (val === '' ? undefined : val));
+	.union([httpUrlSchema, z.literal('')])
+	.optional()
+	.transform((val) => (!val ? undefined : val));
 
 const optionalNullableText = (max: number, label: string) =>
 	z
@@ -15,6 +16,68 @@ const optionalNullableText = (max: number, label: string) =>
 			return val;
 		});
 
+const optionalShortText = (max: number, label: string) =>
+	z
+		.string()
+		.trim()
+		.max(max, `${label} maksimal ${max} karakter.`)
+		.optional()
+		.transform((val) => (!val ? undefined : val));
+
+const optionalMediaUrlSchema = z
+	.union([mediaUrlSchema, z.literal(''), z.null()])
+	.optional()
+	.transform((val) => (!val ? undefined : val));
+
+const optionalMediaKeySchema = z
+	.union([z.string().trim().max(512, 'Key gambar maksimal 512 karakter.'), z.null()])
+	.optional()
+	.transform((val) => (!val ? undefined : val));
+
+export const manualPaymentSettingsSchema = z
+	.object({
+		bankName: optionalShortText(80, 'Nama bank'),
+		bankAccountNumber: optionalShortText(80, 'Nomor rekening'),
+		bankAccountHolder: optionalShortText(120, 'Atas nama rekening'),
+		ewalletProvider: optionalShortText(120, 'Nama e-wallet'),
+		ewalletNumber: optionalShortText(80, 'Nomor e-wallet'),
+		ewalletHolder: optionalShortText(120, 'Atas nama e-wallet'),
+		qrisMerchantName: optionalShortText(120, 'Nama merchant QRIS'),
+		qrisImageKey: optionalMediaKeySchema,
+		qrisImageUrl: optionalMediaUrlSchema,
+		whatsappNumber: optionalShortText(40, 'Nomor WhatsApp pembayaran'),
+		paymentNote: optionalShortText(600, 'Catatan pembayaran')
+	})
+	.transform((mp) => {
+		const cleaned: {
+			bankName?: string;
+			bankAccountNumber?: string;
+			bankAccountHolder?: string;
+			ewalletProvider?: string;
+			ewalletNumber?: string;
+			ewalletHolder?: string;
+			qrisMerchantName?: string;
+			qrisImageKey?: string;
+			qrisImageUrl?: string;
+			whatsappNumber?: string;
+			paymentNote?: string;
+		} = {};
+
+		if (mp.bankName) cleaned.bankName = mp.bankName;
+		if (mp.bankAccountNumber) cleaned.bankAccountNumber = mp.bankAccountNumber;
+		if (mp.bankAccountHolder) cleaned.bankAccountHolder = mp.bankAccountHolder;
+		if (mp.ewalletProvider) cleaned.ewalletProvider = mp.ewalletProvider;
+		if (mp.ewalletNumber) cleaned.ewalletNumber = mp.ewalletNumber;
+		if (mp.ewalletHolder) cleaned.ewalletHolder = mp.ewalletHolder;
+		if (mp.qrisMerchantName) cleaned.qrisMerchantName = mp.qrisMerchantName;
+		if (mp.qrisImageKey) cleaned.qrisImageKey = mp.qrisImageKey;
+		if (mp.qrisImageUrl) cleaned.qrisImageUrl = mp.qrisImageUrl;
+		if (mp.whatsappNumber) cleaned.whatsappNumber = mp.whatsappNumber;
+		if (mp.paymentNote) cleaned.paymentNote = mp.paymentNote;
+
+		return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+	});
+
 export const companySocialLinksSchema = z
 	.object({
 		instagram: optionalSocialUrlSchema,
@@ -24,7 +87,8 @@ export const companySocialLinksSchema = z
 		youtube: optionalSocialUrlSchema,
 		github: optionalSocialUrlSchema,
 		whatsapp: optionalSocialUrlSchema,
-		bookingForm: optionalSocialUrlSchema
+		bookingForm: optionalSocialUrlSchema,
+		manualPayment: manualPaymentSettingsSchema.optional()
 	})
 	.transform((links) => {
 		const cleaned: {
@@ -36,6 +100,19 @@ export const companySocialLinksSchema = z
 			github?: string;
 			whatsapp?: string;
 			bookingForm?: string;
+			manualPayment?: {
+				bankName?: string;
+				bankAccountNumber?: string;
+				bankAccountHolder?: string;
+				ewalletProvider?: string;
+				ewalletNumber?: string;
+				ewalletHolder?: string;
+				qrisMerchantName?: string;
+				qrisImageKey?: string;
+				qrisImageUrl?: string;
+				whatsappNumber?: string;
+				paymentNote?: string;
+			};
 		} = {};
 
 		if (links.instagram) cleaned.instagram = links.instagram;
@@ -46,6 +123,7 @@ export const companySocialLinksSchema = z
 		if (links.github) cleaned.github = links.github;
 		if (links.whatsapp) cleaned.whatsapp = links.whatsapp;
 		if (links.bookingForm) cleaned.bookingForm = links.bookingForm;
+		if (links.manualPayment) cleaned.manualPayment = links.manualPayment;
 
 		return cleaned;
 	});

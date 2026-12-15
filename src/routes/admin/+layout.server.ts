@@ -17,7 +17,13 @@ export const load: LayoutServerLoad = async ({ locals, setHeaders, url }) => {
 		redirect(303, '/akun');
 	}
 
-	const ownerOnlyPaths = ['/admin/settings', '/admin/services', '/admin/portfolios', '/admin/points'];
+	const ownerOnlyPaths = [
+		'/admin/payment',
+		'/admin/settings',
+		'/admin/services',
+		'/admin/portfolios',
+		'/admin/points'
+	];
 	if (
 		role === 'branch_admin' &&
 		ownerOnlyPaths.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`))

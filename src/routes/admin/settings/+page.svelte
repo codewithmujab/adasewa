@@ -33,6 +33,17 @@
 	let github = $state('');
 	let whatsapp = $state('');
 	let bookingForm = $state('');
+	let mpBankName = $state('');
+	let mpBankAccountNumber = $state('');
+	let mpBankAccountHolder = $state('');
+	let mpEwalletProvider = $state('');
+	let mpEwalletNumber = $state('');
+	let mpEwalletHolder = $state('');
+	let mpQrisMerchantName = $state('');
+	let mpQrisImageKey = $state<string | null>(null);
+	let mpQrisImageUrl = $state<string | null>(null);
+	let mpWhatsappNumber = $state('');
+	let mpPaymentNote = $state('');
 	let metaTitle = $state('');
 	let metaDescription = $state('');
 
@@ -64,6 +75,20 @@
 		github = s.socialLinks.github ?? '';
 		whatsapp = s.socialLinks.whatsapp ?? '';
 		bookingForm = s.socialLinks.bookingForm ?? '';
+		const mp = s.socialLinks.manualPayment;
+		mpBankName = mp?.bankName ?? 'BCA';
+		mpBankAccountNumber = mp?.bankAccountNumber ?? '8820-1234-56';
+		mpBankAccountHolder = mp?.bankAccountHolder ?? 'Adasewa Indonesia';
+		mpEwalletProvider = mp?.ewalletProvider ?? 'GoPay / OVO / DANA / ShopeePay';
+		mpEwalletNumber = mp?.ewalletNumber ?? '0857-7713-9748';
+		mpEwalletHolder = mp?.ewalletHolder ?? 'Adasewa.id';
+		mpQrisMerchantName = mp?.qrisMerchantName ?? mp?.bankAccountHolder ?? 'Adasewa Indonesia';
+		mpQrisImageKey = mp?.qrisImageKey ?? null;
+		mpQrisImageUrl = mp?.qrisImageUrl ?? null;
+		mpWhatsappNumber = mp?.whatsappNumber ?? '';
+		mpPaymentNote =
+			mp?.paymentNote ??
+			'Lampirkan foto atau screenshot bukti pembayaran di WhatsApp agar admin dapat segera mengecek dan memverifikasi pesanan Anda.';
 		metaTitle = s.metaTitle ?? '';
 		metaDescription = s.metaDescription ?? '';
 	});
@@ -95,7 +120,20 @@
 				youtube: youtube.trim(),
 				github: github.trim(),
 				whatsapp: whatsapp.trim(),
-				bookingForm: bookingForm.trim()
+				bookingForm: bookingForm.trim(),
+				manualPayment: {
+					bankName: mpBankName.trim(),
+					bankAccountNumber: mpBankAccountNumber.trim(),
+					bankAccountHolder: mpBankAccountHolder.trim(),
+					ewalletProvider: mpEwalletProvider.trim(),
+					ewalletNumber: mpEwalletNumber.trim(),
+					ewalletHolder: mpEwalletHolder.trim(),
+					qrisMerchantName: mpQrisMerchantName.trim(),
+					qrisImageKey: mpQrisImageKey ?? null,
+					qrisImageUrl: mpQrisImageUrl ?? null,
+					whatsappNumber: mpWhatsappNumber.trim(),
+					paymentNote: mpPaymentNote.trim()
+				}
 			},
 			metaTitle: metaTitle.trim() || null,
 			metaDescription: metaDescription.trim() || null
@@ -267,6 +305,45 @@
 			{/if}
 		</div>
 
+		<div class="grid gap-5 border-t border-neutral-200/80 pt-5 md:grid-cols-2 dark:border-white/10">
+			<div class="space-y-4">
+				<div>
+					<label
+						for="st-mp-qris-name"
+						class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+					>
+						Nama Merchant QRIS
+					</label>
+					<input
+						id="st-mp-qris-name"
+						type="text"
+						bind:value={mpQrisMerchantName}
+						placeholder="Contoh: Adasewa Indonesia"
+						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+					/>
+				</div>
+				<p class="text-xs text-neutral-500 dark:text-neutral-400">
+					Anda juga dapat mengelola upload QRIS beserta pratinjaunya secara khusus di menu
+					<a href="/admin/payment" class="font-bold text-emerald-700 underline dark:text-emerald-300"
+						>Pembayaran &amp; QRIS</a
+					>.
+				</p>
+			</div>
+
+			<ImageUploader
+				label="Gambar QRIS Pembayaran (R2)"
+				folder="settings"
+				previewMode="contain"
+				imageKey={mpQrisImageKey}
+				imageUrl={mpQrisImageUrl}
+				hint="Unggah gambar QRIS utuh (PNG/JPG/WebP, maks. 5 MB)"
+				onChange={(val) => {
+					mpQrisImageKey = val.imageKey;
+					mpQrisImageUrl = val.imageUrl;
+				}}
+			/>
+		</div>
+
 		<div class="grid gap-4 md:grid-cols-2">
 			<div>
 				<label for="st-vision" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
@@ -436,6 +513,176 @@
 					placeholder="https://docs.google.com/forms/..."
 					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				/>
+			</div>
+		</div>
+	</section>
+
+	<!-- Pembayaran Manual & Direct WhatsApp -->
+	<section
+		class="space-y-5 rounded-[2.25rem] border border-emerald-200/90 bg-white p-6 shadow-sm sm:p-8 dark:border-emerald-400/25 dark:bg-[#0c0c0f] dark:shadow-none"
+	>
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div>
+				<h2 class="text-base font-bold tracking-tight text-neutral-950 dark:text-white">
+					Pembayaran Manual &amp; Direct WhatsApp
+				</h2>
+				<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+					Data rekening &amp; e-wallet ini otomatis ditampilkan di halaman checkout, detail pesanan,
+					invoice, dan disertakan pada pesan Direct WhatsApp pemesan.
+				</p>
+			</div>
+			<span
+				class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300"
+			>
+				Aktif Sementara (Non-PG)
+			</span>
+		</div>
+
+		<div class="grid gap-4 sm:grid-cols-3">
+			<div>
+				<label for="st-mp-bank" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Nama Bank
+				</label>
+				<input
+					id="st-mp-bank"
+					type="text"
+					bind:value={mpBankName}
+					placeholder="Contoh: BCA / Mandiri / BRI"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				/>
+			</div>
+			<div>
+				<label for="st-mp-norek" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Nomor Rekening
+				</label>
+				<input
+					id="st-mp-norek"
+					type="text"
+					bind:value={mpBankAccountNumber}
+					placeholder="Contoh: 8820-1234-56"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 font-mono text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				/>
+			</div>
+			<div>
+				<label for="st-mp-an" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Atas Nama Rekening
+				</label>
+				<input
+					id="st-mp-an"
+					type="text"
+					bind:value={mpBankAccountHolder}
+					placeholder="Contoh: Adasewa Indonesia"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				/>
+			</div>
+		</div>
+
+		<div class="grid gap-4 sm:grid-cols-3">
+			<div>
+				<label for="st-mp-ewp" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					E-Wallet / Dompet Digital
+				</label>
+				<input
+					id="st-mp-ewp"
+					type="text"
+					bind:value={mpEwalletProvider}
+					placeholder="GoPay / OVO / DANA / ShopeePay"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				/>
+			</div>
+			<div>
+				<label for="st-mp-ewnum" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Nomor E-Wallet
+				</label>
+				<input
+					id="st-mp-ewnum"
+					type="text"
+					bind:value={mpEwalletNumber}
+					placeholder="Contoh: 0857-7713-9748"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 font-mono text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				/>
+			</div>
+			<div>
+				<label for="st-mp-ewan" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Atas Nama E-Wallet
+				</label>
+				<input
+					id="st-mp-ewan"
+					type="text"
+					bind:value={mpEwalletHolder}
+					placeholder="Contoh: Adasewa.id"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				/>
+			</div>
+		</div>
+
+		<div class="grid gap-5 border-t border-neutral-200/80 pt-5 md:grid-cols-2 dark:border-white/10">
+			<div class="space-y-4">
+				<div>
+					<label
+						for="st-mp-qris-name"
+						class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+					>
+						Nama Merchant QRIS
+					</label>
+					<input
+						id="st-mp-qris-name"
+						type="text"
+						bind:value={mpQrisMerchantName}
+						placeholder="Contoh: Adasewa Indonesia"
+						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+					/>
+				</div>
+				<p class="text-xs text-neutral-500 dark:text-neutral-400">
+					Anda juga dapat mengelola upload QRIS beserta pratinjaunya secara khusus di menu
+					<a href="/admin/payment" class="font-bold text-emerald-700 underline dark:text-emerald-300"
+						>Pembayaran &amp; QRIS</a
+					>.
+				</p>
+			</div>
+
+			<ImageUploader
+				label="Gambar QRIS Pembayaran (R2)"
+				folder="settings"
+				previewMode="contain"
+				imageKey={mpQrisImageKey}
+				imageUrl={mpQrisImageUrl}
+				hint="Unggah gambar QRIS utuh (PNG/JPG/WebP, maks. 5 MB)"
+				onChange={(val) => {
+					mpQrisImageKey = val.imageKey;
+					mpQrisImageUrl = val.imageUrl;
+				}}
+			/>
+		</div>
+
+		<div class="grid gap-4 md:grid-cols-2">
+			<div>
+				<label for="st-mp-wa" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Nomor WhatsApp Khusus Verifikasi Pembayaran (Opsional)
+				</label>
+				<input
+					id="st-mp-wa"
+					type="text"
+					bind:value={mpWhatsappNumber}
+					placeholder="Kosongkan untuk pakai WA Cabang / WA Pusat (mis: 6285777139748)"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 font-mono text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				/>
+				<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+					Jika diisi, semua bukti bayar Direct WhatsApp akan diarahkan terpusat ke nomor ini.
+				</p>
+			</div>
+
+			<div>
+				<label for="st-mp-note" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+					Catatan Instruksi Pembayaran
+				</label>
+				<textarea
+					id="st-mp-note"
+					rows="2"
+					bind:value={mpPaymentNote}
+					placeholder="Instruksi lampirkan bukti bayar di WhatsApp..."
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+				></textarea>
 			</div>
 		</div>
 	</section>

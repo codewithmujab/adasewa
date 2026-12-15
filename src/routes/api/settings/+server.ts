@@ -125,6 +125,11 @@ const handleUpsert: RequestHandler = async ({ request, locals, platform }) => {
 		) {
 			obsoleteKeys.push(existing.imageKey);
 		}
+		const existingQrisKey = existing?.socialLinks?.manualPayment?.qrisImageKey;
+		const nextQrisKey = input.socialLinks.manualPayment?.qrisImageKey;
+		if (existingQrisKey && existingQrisKey !== nextQrisKey) {
+			obsoleteKeys.push(existingQrisKey);
+		}
 
 		if (obsoleteKeys.length > 0) {
 			await deleteR2ObjectsSafely(platform, obsoleteKeys);

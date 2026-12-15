@@ -69,7 +69,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const stats = {
 		totalOrders: ordersWithItems.length,
 		pendingPayment: ordersWithItems.filter(
-			(o) => o.orderStatus === 'pending_payment' || o.paymentStatus === 'unpaid'
+			(o) =>
+				o.orderStatus !== 'cancelled' &&
+				(o.orderStatus === 'pending_payment' ||
+					o.paymentStatus === 'unpaid' ||
+					o.paymentStatus === 'waiting_verification' ||
+					o.paymentStatus === 'failed')
 		).length,
 		activeRentals: ordersWithItems.filter(
 			(o) => o.orderStatus === 'confirmed' || o.orderStatus === 'active_rental'

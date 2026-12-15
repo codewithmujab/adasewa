@@ -43,7 +43,13 @@
 	let filteredOrders = $derived.by(() => {
 		return data.orders.filter((order) => {
 			if (statusFilter === 'pending') {
-				return order.orderStatus === 'pending_payment' || order.paymentStatus === 'unpaid';
+				return (
+					order.orderStatus !== 'cancelled' &&
+					(order.orderStatus === 'pending_payment' ||
+						order.paymentStatus === 'unpaid' ||
+						order.paymentStatus === 'waiting_verification' ||
+						order.paymentStatus === 'failed')
+				);
 			}
 			if (statusFilter === 'active') {
 				return order.orderStatus === 'confirmed' || order.orderStatus === 'active_rental';
@@ -501,9 +507,18 @@
 
 								<a
 									href={`/akun/pesanan/${order.orderCode}`}
-									class="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+									class="inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition {order.paymentStatus !==
+										'paid' && order.orderStatus !== 'cancelled'
+										? 'bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-black dark:hover:bg-emerald-400'
+										: 'bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200'}"
 								>
-									Detail, Bayar &amp; Pengembalian →
+									{#if order.paymentStatus === 'waiting_verification'}
+										Cek Status Verifikasi Bayar →
+									{:else if order.paymentStatus !== 'paid' && order.orderStatus !== 'cancelled'}
+										Bayar &amp; Kirim Bukti via WA →
+									{:else}
+										Detail &amp; Pengembalian →
+									{/if}
 								</a>
 							</div>
 						</div>

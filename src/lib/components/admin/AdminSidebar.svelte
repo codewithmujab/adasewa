@@ -44,7 +44,10 @@
 
 		if (isSuperAdmin) {
 			return [
-				...base,
+				base[0]!,
+				base[1]!,
+				{ href: '/admin/payment', label: 'Pembayaran & QRIS', exact: false },
+				...base.slice(2),
 				{ href: '/admin/points', label: 'Rekening Poin', exact: false },
 				{ href: '/admin/services', label: 'Paket Layanan', exact: false },
 				{ href: '/admin/portfolios', label: 'Dokumentasi Acara', exact: false },

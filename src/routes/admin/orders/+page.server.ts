@@ -1,4 +1,5 @@
 import { desc, eq, inArray } from 'drizzle-orm';
+import { getCompanySettings } from '#lib/server/cms/defaults';
 import {
 	rentalOrderItems,
 	rentalOrders,
@@ -15,20 +16,23 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const currentUser = locals.user!;
 	const isSuperAdmin = currentUser.role === 'admin';
 
-	const orders = isSuperAdmin
-		? await locals.db
-				.select()
-				.from(rentalOrders)
-				.orderBy(desc(rentalOrders.createdAt))
-				.limit(200)
-		: currentUser.branchId
-			? await locals.db
+	const [settings, orders] = await Promise.all([
+		getCompanySettings(locals.db),
+		isSuperAdmin
+			? locals.db
 					.select()
 					.from(rentalOrders)
-					.where(eq(rentalOrders.branchId, currentUser.branchId))
 					.orderBy(desc(rentalOrders.createdAt))
 					.limit(200)
-			: [];
+			: currentUser.branchId
+				? locals.db
+						.select()
+						.from(rentalOrders)
+						.where(eq(rentalOrders.branchId, currentUser.branchId))
+						.orderBy(desc(rentalOrders.createdAt))
+						.limit(200)
+				: Promise.resolve([])
+	]);
 
 	const itemsByOrderId = new Map<string, RentalOrderItem[]>();
 	if (orders.length > 0) {
@@ -54,6 +58,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}));
 
 	return {
-		orders: ordersWithItems
+		orders: ordersWithItems,
+		settings
 	};
 };

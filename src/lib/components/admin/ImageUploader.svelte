@@ -12,10 +12,19 @@
 		imageUrl: string | null;
 		imageKey: string | null;
 		hint?: string;
+		previewMode?: 'cover' | 'contain';
 		onChange: (value: { imageKey: string | null; imageUrl: string | null }) => void;
 	}
 
-	let { label, folder, imageUrl, imageKey, hint, onChange }: Props = $props();
+	let {
+		label,
+		folder,
+		imageUrl,
+		imageKey,
+		hint,
+		previewMode = 'cover',
+		onChange
+	}: Props = $props();
 
 	let uploading = $state(false);
 	let uploadError = $state<string | null>(null);
@@ -82,7 +91,17 @@
 
 	{#if imageUrl}
 		<div class="overflow-hidden rounded-[1.5rem] border border-neutral-200 bg-surface dark:border-white/15 dark:bg-black">
-			<img src={imageUrl} alt={label} class="aspect-video max-h-52 w-full object-cover" />
+			{#if previewMode === 'contain'}
+				<div class="flex items-center justify-center bg-white p-4">
+					<img
+						src={imageUrl}
+						alt={label}
+						class="max-h-72 w-auto max-w-full rounded-xl object-contain"
+					/>
+				</div>
+			{:else}
+				<img src={imageUrl} alt={label} class="aspect-video max-h-52 w-full object-cover" />
+			{/if}
 			<div
 				class="flex items-center justify-between gap-2 border-t border-neutral-200/80 bg-surface px-4 py-2.5 dark:border-white/10 dark:bg-[#121216]"
 			>

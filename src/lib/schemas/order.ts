@@ -83,8 +83,11 @@ export const customerPaymentConfirmSchema = z.object({
 	paymentProofNote: z
 		.string()
 		.trim()
-		.min(3, 'Tuliskan nama pengirim / catatan bukti transfer.')
-		.max(500, 'Catatan pembayaran maksimal 500 karakter.'),
+		.max(500, 'Catatan pembayaran maksimal 500 karakter.')
+		.optional()
+		.transform((val) =>
+			val && val.length > 0 ? val : 'Bukti pembayaran sudah dilampirkan melalui WhatsApp Admin.'
+		),
 	paymentReference: z.string().trim().max(120).optional()
 });
 
@@ -115,6 +118,7 @@ export const adminUpdateOrderSchema = z
 			.enum(['unpaid', 'waiting_verification', 'paid', 'failed', 'refunded'])
 			.optional(),
 		paymentReference: z.string().trim().max(120).nullable().optional(),
+		paymentProofNote: z.string().trim().max(500).nullable().optional(),
 		deliveryFee: z.number().int().min(0).max(100_000_000).optional(),
 		depositAmount: z.number().int().min(0).max(100_000_000).optional(),
 		lateFee: z.number().int().min(0).max(100_000_000).optional(),

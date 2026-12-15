@@ -67,6 +67,24 @@
 			</p>
 		</div>
 
+		<a
+			href="/admin/orders?tab=needs_verification"
+			class="rounded-[2rem] border p-6 shadow-sm transition dark:shadow-none {data.stats
+				.needsVerificationOrders > 0
+				? 'border-emerald-300 bg-emerald-50 hover:border-emerald-500 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:hover:border-emerald-300'
+				: 'border-neutral-200/90 bg-white hover:border-neutral-400 dark:border-white/15 dark:bg-[#0c0c0f] dark:hover:border-white/35'}"
+		>
+			<p class="text-sm font-medium text-neutral-600 dark:text-neutral-300">
+				Perlu Verifikasi Bayar (WA)
+			</p>
+			<p class="mt-2 text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300">
+				{data.stats.needsVerificationOrders}
+			</p>
+			<p class="mt-1 text-xs text-neutral-600 dark:text-neutral-300">
+				{data.stats.waitingVerificationOrders} sudah kirim bukti WA · Klik untuk cek →
+			</p>
+		</a>
+
 		<div
 			class="rounded-[2rem] border border-neutral-200/90 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
 		>
@@ -76,20 +94,6 @@
 			</p>
 			<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
 				{data.stats.publishedCatalog} terbit · {data.stats.totalCategories} kategori
-			</p>
-		</div>
-
-		<div
-			class="rounded-[2rem] border border-neutral-200/90 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
-		>
-			<p class="text-sm font-medium text-neutral-500 dark:text-neutral-400">
-				Layanan &amp; Dokumentasi
-			</p>
-			<p class="mt-2 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
-				{data.stats.totalServices + data.stats.totalPortfolios}
-			</p>
-			<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-				{data.stats.totalServices} layanan · {data.stats.totalPortfolios} dokumentasi
 			</p>
 		</div>
 
