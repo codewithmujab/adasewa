@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { uuidSchema } from '#lib/schemas/common';
+import { getTodayWibIsoDate, isValidIsoCalendarDate } from '#lib/utils/orders';
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -13,7 +14,7 @@ export const createOrderItemInputSchema = z.object({
 
 export const createOrderSchema = z
 	.object({
-		branchId: uuidSchema.optional(),
+		branchId: uuidSchema.nullable().optional(),
 		customerName: z
 			.string()
 			.trim()
@@ -46,6 +47,28 @@ export const createOrderSchema = z
 			.max(50, 'Maksimal 50 jenis barang dalam satu transaksi.')
 	})
 	.superRefine((data, ctx) => {
+		if (!isValidIsoCalendarDate(data.startDate)) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['startDate'],
+				message: 'Tanggal mulai tidak valid pada kalender.'
+			});
+		}
+		if (!isValidIsoCalendarDate(data.endDate)) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['endDate'],
+				message: 'Tanggal selesai tidak valid pada kalender.'
+			});
+		}
+		const todayWib = getTodayWibIsoDate();
+		if (data.startDate < todayWib) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['startDate'],
+				message: 'Tanggal mulai sewa tidak boleh lebih awal dari hari ini.'
+			});
+		}
 		if (data.endDate < data.startDate) {
 			ctx.addIssue({
 				code: 'custom',
@@ -58,7 +81,7 @@ export const createOrderSchema = z
 				ctx.addIssue({
 					code: 'custom',
 					path: ['deliveryRegion'],
-					message: 'Pilih wilayah pengiriman (DKI / Jabar / Jateng / DIY).'
+					message: 'Pilih wilayah pengiriman yang tersedia.'
 				});
 			}
 			if (!data.deliveryAddress || data.deliveryAddress.trim().length < 10) {

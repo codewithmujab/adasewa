@@ -2,8 +2,15 @@
 	import { refreshAll } from '$app/navigation';
 	import ImageUploader from '#lib/components/admin/ImageUploader.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
-	import type { CompanySettings } from '#lib/server/db/schema';
+	import type {
+		CmsDeliveryRegion,
+		CmsFaqItem,
+		CmsRentalStep,
+		CmsRentalTerm,
+		CompanySettings
+	} from '#lib/server/db/schema';
 	import type { ApiResponse } from '#lib/types/api';
+	import { resolveCmsConfig } from '#lib/utils/cms';
 	import type { PageData } from './$types';
 
 	interface Props {
@@ -47,6 +54,14 @@
 	let metaTitle = $state('');
 	let metaDescription = $state('');
 
+	// Konten Dinamis CMS (Beranda & Operasional)
+	let deliveryRegionsText = $state('');
+	let popularSearchesText = $state('');
+	let infoSourcesText = $state('');
+	let rentalSteps = $state<CmsRentalStep[]>([]);
+	let rentalTerms = $state<CmsRentalTerm[]>([]);
+	let faqs = $state<CmsFaqItem[]>([]);
+
 	let saving = $state(false);
 	let fieldErrors = $state<Record<string, string[]>>({});
 	let toastMessage = $state<string | null>(null);
@@ -76,22 +91,49 @@
 		whatsapp = s.socialLinks.whatsapp ?? '';
 		bookingForm = s.socialLinks.bookingForm ?? '';
 		const mp = s.socialLinks.manualPayment;
-		mpBankName = mp?.bankName ?? 'BCA';
-		mpBankAccountNumber = mp?.bankAccountNumber ?? '8820-1234-56';
-		mpBankAccountHolder = mp?.bankAccountHolder ?? 'Adasewa Indonesia';
-		mpEwalletProvider = mp?.ewalletProvider ?? 'GoPay / OVO / DANA / ShopeePay';
-		mpEwalletNumber = mp?.ewalletNumber ?? '0857-7713-9748';
-		mpEwalletHolder = mp?.ewalletHolder ?? 'Adasewa.id';
-		mpQrisMerchantName = mp?.qrisMerchantName ?? mp?.bankAccountHolder ?? 'Adasewa Indonesia';
+		mpBankName = mp?.bankName ?? '';
+		mpBankAccountNumber = mp?.bankAccountNumber ?? '';
+		mpBankAccountHolder = mp?.bankAccountHolder ?? '';
+		mpEwalletProvider = mp?.ewalletProvider ?? '';
+		mpEwalletNumber = mp?.ewalletNumber ?? '';
+		mpEwalletHolder = mp?.ewalletHolder ?? '';
+		mpQrisMerchantName = mp?.qrisMerchantName ?? mp?.bankAccountHolder ?? '';
 		mpQrisImageKey = mp?.qrisImageKey ?? null;
 		mpQrisImageUrl = mp?.qrisImageUrl ?? null;
 		mpWhatsappNumber = mp?.whatsappNumber ?? '';
-		mpPaymentNote =
-			mp?.paymentNote ??
-			'Lampirkan foto atau screenshot bukti pembayaran di WhatsApp agar admin dapat segera mengecek dan memverifikasi pesanan Anda.';
+		mpPaymentNote = mp?.paymentNote ?? '';
 		metaTitle = s.metaTitle ?? '';
 		metaDescription = s.metaDescription ?? '';
+
+		const cms = resolveCmsConfig(s);
+		deliveryRegionsText = cms.deliveryRegions.map((r) => `${r.label} | ${r.areas}`).join('\n');
+		popularSearchesText = cms.popularSearches.join(', ');
+		infoSourcesText = cms.infoSources.join(', ');
+		rentalSteps = cms.rentalSteps.map((step) => ({ ...step }));
+		rentalTerms = cms.rentalTerms.map((term) => ({ ...term }));
+		faqs = cms.faqs.map((faq) => ({ ...faq }));
 	});
+
+	function parseDeliveryRegions(raw: string): CmsDeliveryRegion[] {
+		return raw
+			.split('\n')
+			.map((line) => line.trim())
+			.filter((line) => line.length > 0)
+			.map((line) => {
+				const parts = line.split('|');
+				const label = (parts[0] ?? '').trim();
+				const areas = parts.slice(1).join('|').trim() || label;
+				return { value: label, label, areas };
+			})
+			.filter((r) => r.label.length >= 2);
+	}
+
+	function parseCsvList(raw: string): string[] {
+		return raw
+			.split(/[,\n]/)
+			.map((item) => item.trim())
+			.filter((item) => item.length > 0);
+	}
 
 	async function handleSubmit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
@@ -134,6 +176,31 @@
 					whatsappNumber: mpWhatsappNumber.trim(),
 					paymentNote: mpPaymentNote.trim()
 				}
+			},
+			cmsConfig: {
+				...(data.settings.cmsConfig ?? {}),
+				deliveryRegions: parseDeliveryRegions(deliveryRegionsText),
+				popularSearches: parseCsvList(popularSearchesText),
+				infoSources: parseCsvList(infoSourcesText),
+				rentalSteps: rentalSteps
+					.map((st, i) => ({
+						num: st.num.trim() || String(i + 1).padStart(2, '0'),
+						title: st.title.trim(),
+						desc: st.desc.trim()
+					}))
+					.filter((st) => st.title.length >= 2 && st.desc.length >= 3),
+				rentalTerms: rentalTerms
+					.map((t) => ({
+						title: t.title.trim(),
+						desc: t.desc.trim()
+					}))
+					.filter((t) => t.title.length >= 2 && t.desc.length >= 3),
+				faqs: faqs
+					.map((f) => ({
+						q: f.q.trim(),
+						a: f.a.trim()
+					}))
+					.filter((f) => f.q.length >= 5 && f.a.length >= 5)
 			},
 			metaTitle: metaTitle.trim() || null,
 			metaDescription: metaDescription.trim() || null
@@ -303,45 +370,6 @@
 			{#if fieldErrors.aboutFull?.[0]}
 				<p class="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.aboutFull[0]}</p>
 			{/if}
-		</div>
-
-		<div class="grid gap-5 border-t border-neutral-200/80 pt-5 md:grid-cols-2 dark:border-white/10">
-			<div class="space-y-4">
-				<div>
-					<label
-						for="st-mp-qris-name"
-						class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
-					>
-						Nama Merchant QRIS
-					</label>
-					<input
-						id="st-mp-qris-name"
-						type="text"
-						bind:value={mpQrisMerchantName}
-						placeholder="Contoh: Adasewa Indonesia"
-						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
-					/>
-				</div>
-				<p class="text-xs text-neutral-500 dark:text-neutral-400">
-					Anda juga dapat mengelola upload QRIS beserta pratinjaunya secara khusus di menu
-					<a href="/admin/payment" class="font-bold text-emerald-700 underline dark:text-emerald-300"
-						>Pembayaran &amp; QRIS</a
-					>.
-				</p>
-			</div>
-
-			<ImageUploader
-				label="Gambar QRIS Pembayaran (R2)"
-				folder="settings"
-				previewMode="contain"
-				imageKey={mpQrisImageKey}
-				imageUrl={mpQrisImageUrl}
-				hint="Unggah gambar QRIS utuh (PNG/JPG/WebP, maks. 5 MB)"
-				onChange={(val) => {
-					mpQrisImageKey = val.imageKey;
-					mpQrisImageUrl = val.imageUrl;
-				}}
-			/>
 		</div>
 
 		<div class="grid gap-4 md:grid-cols-2">
@@ -629,7 +657,7 @@
 						id="st-mp-qris-name"
 						type="text"
 						bind:value={mpQrisMerchantName}
-						placeholder="Contoh: Adasewa Indonesia"
+						placeholder="Contoh: Nama Usaha / Merchant QRIS"
 						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 					/>
 				</div>
@@ -683,6 +711,206 @@
 					placeholder="Instruksi lampirkan bukti bayar di WhatsApp..."
 					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				></textarea>
+			</div>
+		</div>
+	</section>
+
+	<!-- Konten Dinamis Beranda & Operasional (Database CMS) -->
+	<section
+		class="space-y-6 rounded-[2.25rem] border border-neutral-200/90 bg-white p-6 shadow-sm sm:p-8 dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+	>
+		<div>
+			<h2 class="text-base font-bold tracking-tight text-neutral-950 dark:text-white">
+				Konten Dinamis Beranda &amp; Operasional (CMS)
+			</h2>
+			<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+				Kelola wilayah delivery, pencarian populer, sumber info checkout, langkah cara sewa,
+				ketentuan layanan, dan daftar FAQ yang tampil di website publik.
+			</p>
+		</div>
+
+		<div class="grid gap-4 md:grid-cols-2">
+			<div class="md:col-span-2">
+				<label
+					for="st-cms-regions"
+					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+				>
+					Wilayah Pengiriman Delivery (1 baris = Nama Wilayah | Area Cakupan)
+				</label>
+				<textarea
+					id="st-cms-regions"
+					rows="4"
+					bind:value={deliveryRegionsText}
+					placeholder="DKI Jakarta | Jakarta Pusat, Selatan, Barat, Timur & Utara"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 font-mono text-xs text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+				></textarea>
+			</div>
+
+			<div>
+				<label
+					for="st-cms-searches"
+					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+				>
+					Kata Kunci Pencarian Populer Beranda (pisahkan koma)
+				</label>
+				<textarea
+					id="st-cms-searches"
+					rows="2"
+					bind:value={popularSearchesText}
+					placeholder="Proyektor, Sound System, Laptop ROG, Tenda"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+				></textarea>
+			</div>
+
+			<div>
+				<label
+					for="st-cms-sources"
+					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+				>
+					Pilihan Sumber Info di Checkout (pisahkan koma)
+				</label>
+				<textarea
+					id="st-cms-sources"
+					rows="2"
+					bind:value={infoSourcesText}
+					placeholder="Instagram, TikTok, Google, Teman, Kios"
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+				></textarea>
+			</div>
+		</div>
+
+		<!-- Langkah Cara Sewa -->
+		<div class="space-y-3 border-t border-neutral-200/80 pt-5 dark:border-white/10">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="text-sm font-bold text-neutral-950 dark:text-white">
+					Alur / Langkah Cara Sewa ({rentalSteps.length})
+				</h3>
+				<button
+					type="button"
+					onclick={() =>
+						(rentalSteps = [
+							...rentalSteps,
+							{ num: String(rentalSteps.length + 1).padStart(2, '0'), title: '', desc: '' }
+						])}
+					class="rounded-full border border-neutral-300 px-3.5 py-1 text-xs font-bold text-neutral-800 hover:border-neutral-950 dark:border-white/20 dark:text-white"
+				>
+					+ Tambah Langkah
+				</button>
+			</div>
+			<div class="space-y-2.5">
+				{#each rentalSteps as step, idx (idx)}
+					<div class="grid gap-2.5 rounded-2xl border border-neutral-200 bg-surface p-3.5 sm:grid-cols-12 dark:border-white/15 dark:bg-black/60">
+						<input
+							type="text"
+							bind:value={step.num}
+							placeholder="01"
+							class="rounded-xl border border-neutral-300 bg-white px-3 py-2 font-mono text-xs font-bold text-neutral-950 sm:col-span-2 dark:border-white/20 dark:bg-black dark:text-white"
+						/>
+						<input
+							type="text"
+							bind:value={step.title}
+							placeholder="Judul langkah"
+							class="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-950 sm:col-span-4 dark:border-white/20 dark:bg-black dark:text-white"
+						/>
+						<input
+							type="text"
+							bind:value={step.desc}
+							placeholder="Deskripsi singkat langkah..."
+							class="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-950 sm:col-span-5 dark:border-white/20 dark:bg-black dark:text-white"
+						/>
+						<button
+							type="button"
+							onclick={() => (rentalSteps = rentalSteps.filter((_, i) => i !== idx))}
+							class="rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 sm:col-span-1 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300"
+						>
+							×
+						</button>
+					</div>
+				{/each}
+			</div>
+		</div>
+
+		<!-- Ketentuan & Jaminan Kualitas -->
+		<div class="space-y-3 border-t border-neutral-200/80 pt-5 dark:border-white/10">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="text-sm font-bold text-neutral-950 dark:text-white">
+					Ketentuan &amp; Jaminan Kualitas ({rentalTerms.length})
+				</h3>
+				<button
+					type="button"
+					onclick={() => (rentalTerms = [...rentalTerms, { title: '', desc: '' }])}
+					class="rounded-full border border-neutral-300 px-3.5 py-1 text-xs font-bold text-neutral-800 hover:border-neutral-950 dark:border-white/20 dark:text-white"
+				>
+					+ Tambah Ketentuan
+				</button>
+			</div>
+			<div class="space-y-2.5">
+				{#each rentalTerms as term, idx (idx)}
+					<div class="grid gap-2.5 rounded-2xl border border-neutral-200 bg-surface p-3.5 sm:grid-cols-12 dark:border-white/15 dark:bg-black/60">
+						<input
+							type="text"
+							bind:value={term.title}
+							placeholder="Judul poin ketentuan:"
+							class="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-950 sm:col-span-4 dark:border-white/20 dark:bg-black dark:text-white"
+						/>
+						<input
+							type="text"
+							bind:value={term.desc}
+							placeholder="Penjelasan ketentuan..."
+							class="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-950 sm:col-span-7 dark:border-white/20 dark:bg-black dark:text-white"
+						/>
+						<button
+							type="button"
+							onclick={() => (rentalTerms = rentalTerms.filter((_, i) => i !== idx))}
+							class="rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 sm:col-span-1 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300"
+						>
+							×
+						</button>
+					</div>
+				{/each}
+			</div>
+		</div>
+
+		<!-- Daftar FAQ Beranda -->
+		<div class="space-y-3 border-t border-neutral-200/80 pt-5 dark:border-white/10">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="text-sm font-bold text-neutral-950 dark:text-white">
+					FAQ Beranda ({faqs.length})
+				</h3>
+				<button
+					type="button"
+					onclick={() => (faqs = [...faqs, { q: '', a: '' }])}
+					class="rounded-full border border-neutral-300 px-3.5 py-1 text-xs font-bold text-neutral-800 hover:border-neutral-950 dark:border-white/20 dark:text-white"
+				>
+					+ Tambah FAQ
+				</button>
+			</div>
+			<div class="space-y-3">
+				{#each faqs as faq, idx (idx)}
+					<div class="space-y-2 rounded-2xl border border-neutral-200 bg-surface p-3.5 dark:border-white/15 dark:bg-black/60">
+						<div class="flex items-center gap-2">
+							<input
+								type="text"
+								bind:value={faq.q}
+								placeholder="Pertanyaan FAQ..."
+								class="flex-1 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-950 dark:border-white/20 dark:bg-black dark:text-white"
+							/>
+							<button
+								type="button"
+								onclick={() => (faqs = faqs.filter((_, i) => i !== idx))}
+								class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300"
+							>
+								Hapus
+							</button>
+						</div>
+						<textarea
+							rows="2"
+							bind:value={faq.a}
+							placeholder="Jawaban FAQ..."
+							class="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-950 dark:border-white/20 dark:bg-black dark:text-white"
+						></textarea>
+					</div>
+				{/each}
 			</div>
 		</div>
 	</section>

@@ -153,10 +153,12 @@
 								>Durasi cepat:</span
 							>
 							{#each [1, 2, 3, 7] as preset (preset)}
+								{@const tooShort = preset < rentalCart.requiredMinDurationDays}
 								<button
 									type="button"
+									disabled={tooShort}
 									onclick={() => applyQuickDays(preset)}
-									class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition {rentalCart.durationDays ===
+									class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 {rentalCart.durationDays ===
 									preset
 										? 'border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black'
 										: 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-300 dark:hover:border-white/50 dark:hover:text-white'}"
@@ -165,6 +167,14 @@
 								</button>
 							{/each}
 						</div>
+
+						{#if rentalCart.requiredMinDurationDays > 1}
+							<p class="mt-3 text-xs font-medium text-amber-700 dark:text-amber-300">
+								Catatan: Keranjang memuat barang dengan minimal sewa
+								<strong>{rentalCart.requiredMinDurationDays} hari</strong>, sehingga durasi
+								otomatis disesuaikan.
+							</p>
+						{/if}
 					</div>
 
 					<!-- List Barang di Keranjang -->
@@ -357,8 +367,8 @@
 					Keranjang sewa Anda masih kosong
 				</h2>
 				<p class="mx-auto mt-2 max-w-md text-sm text-neutral-500 dark:text-neutral-400">
-					Jelajahi 135+ unit barang kami dan tambahkan barang yang Anda butuhkan ke keranjang untuk
-					melihat rincian total biaya secara langsung.
+					Jelajahi berbagai unit barang pilihan kami dan tambahkan barang yang Anda butuhkan ke
+					keranjang untuk melihat rincian total biaya secara langsung.
 				</p>
 				<a
 					href="/katalog"

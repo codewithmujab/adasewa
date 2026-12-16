@@ -14,10 +14,11 @@
 	let { data, children }: Props = $props();
 
 	onMount(() => {
-		rentalCart.hydrate(data.branches);
+		rentalCart.hydrate(data.branches, data.isAuthenticated);
 	});
 
 	$effect(() => {
+		rentalCart.setAuthState(data.isAuthenticated, data.branches);
 		if (data.branches.length > 0 && !rentalCart.branchId) {
 			rentalCart.ensureDefaultBranch(data.branches);
 		}
@@ -35,7 +36,12 @@
 		{@render children()}
 	</main>
 	<div class="print:hidden">
-		<Footer settings={data.settings} />
+		<Footer
+			settings={data.settings}
+			branches={data.branches}
+			categories={data.footerCategories}
+			cmsConfig={data.cmsConfig}
+		/>
 		<CartDrawer />
 	</div>
 </div>

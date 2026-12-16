@@ -1,13 +1,13 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import type { PointTransaction } from '#lib/server/db/schema';
 	import type { ApiResponse } from '#lib/types/api';
 	import { formatRupiah } from '#lib/utils/catalog';
+	import { resolvePointRules } from '#lib/utils/cms';
 	import { formatDateTimeId } from '#lib/utils/orders';
 	import {
-		POINT_EARN_UNIT_IDR,
-		POINT_VALUE_IDR,
 		calculatePointDiscountIdr,
 		formatPointAccountNumber,
 		getPointTxMeta
@@ -24,6 +24,7 @@
 
 	let accounts = $state<AccountRow[]>([]);
 	let transactions = $state<PointTransaction[]>([]);
+	let totalTransactionsCount = $state(0);
 	let search = $state('');
 
 	let adjustingAccount = $state<AccountRow | null>(null);
@@ -32,13 +33,83 @@
 	let adjustDesc = $state('');
 	let busy = $state(false);
 
+	// Modal Atur Aturan Poin (DB company_settings.cms_config.pointRules)
+	let rulesModalOpen = $state(false);
+	let ruleEarnUnitIdr = $state(10000);
+	let ruleValueIdr = $state(500);
+	let ruleMaxRedeemPercent = $state(50);
+	let savingRules = $state(false);
+
 	let toastMessage = $state<string | null>(null);
 	let toastVariant = $state<'success' | 'error' | 'info'>('success');
+
+	let pointRules = $derived(resolvePointRules(data.settings));
 
 	$effect(() => {
 		accounts = data.accounts;
 		transactions = data.recentTransactions;
+		totalTransactionsCount = data.totalTransactionsCount;
 	});
+
+	function openRulesModal(): void {
+		ruleEarnUnitIdr = pointRules.earnUnitIdr;
+		ruleValueIdr = pointRules.valueIdr;
+		ruleMaxRedeemPercent = Math.round(pointRules.maxRedeemRatio * 100);
+		rulesModalOpen = true;
+	}
+
+	async function handleSaveRules(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		savingRules = true;
+		try {
+			const ratio = Math.max(0.05, Math.min(1, (Number(ruleMaxRedeemPercent) || 50) / 100));
+			const response = await fetch('/api/settings', {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					companyName: data.settings.companyName,
+					tagline: data.settings.tagline,
+					aboutShort: data.settings.aboutShort,
+					aboutFull: data.settings.aboutFull,
+					vision: data.settings.vision,
+					mission: data.settings.mission,
+					email: data.settings.email,
+					phone: data.settings.phone,
+					address: data.settings.address,
+					logoKey: data.settings.logoKey,
+					logoUrl: data.settings.logoUrl,
+					imageKey: data.settings.imageKey,
+					imageUrl: data.settings.imageUrl,
+					socialLinks: data.settings.socialLinks,
+					cmsConfig: {
+						...(data.settings.cmsConfig ?? {}),
+						pointRules: {
+							earnUnitIdr: Math.max(1000, Math.trunc(Number(ruleEarnUnitIdr) || 10000)),
+							valueIdr: Math.max(100, Math.trunc(Number(ruleValueIdr) || 500)),
+							maxRedeemRatio: ratio
+						}
+					},
+					metaTitle: data.settings.metaTitle,
+					metaDescription: data.settings.metaDescription
+				})
+			});
+			const result = (await response.json()) as ApiResponse<unknown>;
+			if (!response.ok || !result.success) {
+				toastVariant = 'error';
+				toastMessage = result.message || 'Gagal menyimpan aturan poin.';
+				return;
+			}
+			rulesModalOpen = false;
+			toastVariant = 'success';
+			toastMessage = 'Aturan Poin Sewa berhasil disimpan ke database.';
+			await invalidateAll();
+		} catch {
+			toastVariant = 'error';
+			toastMessage = 'Gangguan jaringan saat menyimpan aturan poin.';
+		} finally {
+			savingRules = false;
+		}
+	}
 
 	let accountNameById = $derived(new Map<string, string>(accounts.map((a) => [a.id, a.name])));
 
@@ -100,6 +171,7 @@
 				a.id === userId ? { ...a, pointBalance: newBalance } : a
 			);
 			transactions = [transaction, ...transactions];
+			totalTransactionsCount += 1;
 			adjustingAccount = null;
 			toastVariant = 'success';
 			toastMessage = result.message || 'Saldo Rekening Poin berhasil diperbarui.';
@@ -130,13 +202,22 @@
 			<p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
 				Aturan aktif:
 				<strong class="text-neutral-950 dark:text-white"
-					>+1 Poin tiap {formatRupiah(POINT_EARN_UNIT_IDR)}</strong
+					>+1 Poin tiap {formatRupiah(pointRules.earnUnitIdr)}</strong
 				> saat barang dikembalikan ·
 				<strong class="text-neutral-950 dark:text-white"
-					>1 Poin = {formatRupiah(POINT_VALUE_IDR)}</strong
-				>.
+					>1 Poin = {formatRupiah(pointRules.valueIdr)}</strong
+				>
+				· maks. tukar <strong class="text-neutral-950 dark:text-white">{Math.round(pointRules.maxRedeemRatio * 100)}%</strong>.
 			</p>
 		</div>
+
+		<button
+			type="button"
+			onclick={openRulesModal}
+			class="inline-flex items-center justify-center rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-100 dark:border-white/20 dark:bg-black dark:text-white dark:hover:border-white dark:hover:bg-white/10"
+		>
+			⚙ Atur Aturan Poin
+		</button>
 	</header>
 
 	<div class="grid gap-4 sm:grid-cols-3">
@@ -149,7 +230,7 @@
 				<span class="text-sm font-bold text-amber-700 dark:text-amber-300">Poin</span>
 			</p>
 			<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-				Nilai tukar: {formatRupiah(calculatePointDiscountIdr(totalPointsCirculating))}
+				Nilai tukar: {formatRupiah(calculatePointDiscountIdr(totalPointsCirculating, pointRules))}
 			</p>
 		</div>
 
@@ -169,7 +250,9 @@
 			<p class="text-sm font-medium text-neutral-500 dark:text-neutral-400">
 				Total Mutasi Tercatat
 			</p>
-			<p class="mt-2 text-2xl font-bold text-neutral-950 dark:text-white">{transactions.length}</p>
+			<p class="mt-2 text-2xl font-bold text-neutral-950 dark:text-white">
+				{totalTransactionsCount.toLocaleString('id-ID')}
+			</p>
 			<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
 				Masuk, tukar &amp; penyesuaian
 			</p>
@@ -228,7 +311,7 @@
 									★ {acc.pointBalance.toLocaleString('id-ID')} Poin
 								</p>
 								<p class="text-xs text-neutral-500 dark:text-neutral-400">
-									≈ {formatRupiah(calculatePointDiscountIdr(acc.pointBalance))}
+									≈ {formatRupiah(calculatePointDiscountIdr(acc.pointBalance, pointRules))}
 								</p>
 							</td>
 							<td class="py-3.5 pl-3 text-right">
@@ -402,6 +485,83 @@
 			</div>
 		</form>
 	{/if}
+</Modal>
+
+<Modal
+	open={rulesModalOpen}
+	title="Pengaturan Aturan Poin Sewa"
+	subtitle="Perubahan langsung diterapkan untuk seluruh perhitungan checkout dan reward pengembalian barang."
+	maxWidthClass="max-w-md"
+	onClose={() => (rulesModalOpen = false)}
+>
+	<form onsubmit={handleSaveRules} class="space-y-4">
+		<div>
+			<label for="pr-earn" class="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+				Kelipatan Sewa untuk +1 Poin (Rp) *
+			</label>
+			<input
+				id="pr-earn"
+				type="number"
+				min="1000"
+				max="10000000"
+				step="1000"
+				required
+				bind:value={ruleEarnUnitIdr}
+				class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-bold text-neutral-950 dark:border-white/20 dark:bg-black dark:text-white"
+			/>
+			<p class="mt-1 text-xs text-neutral-500">
+				Saat ini: +1 Poin per {formatRupiah(Number(ruleEarnUnitIdr) || 10000)} subtotal sewa.
+			</p>
+		</div>
+
+		<div>
+			<label for="pr-val" class="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+				Nilai Tukar 1 Poin (Rp) *
+			</label>
+			<input
+				id="pr-val"
+				type="number"
+				min="100"
+				max="1000000"
+				step="100"
+				required
+				bind:value={ruleValueIdr}
+				class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-bold text-neutral-950 dark:border-white/20 dark:bg-black dark:text-white"
+			/>
+		</div>
+
+		<div>
+			<label for="pr-ratio" class="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+				Maksimal Potongan Poin (% dari Subtotal Sewa) *
+			</label>
+			<input
+				id="pr-ratio"
+				type="number"
+				min="5"
+				max="100"
+				required
+				bind:value={ruleMaxRedeemPercent}
+				class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-bold text-neutral-950 dark:border-white/20 dark:bg-black dark:text-white"
+			/>
+		</div>
+
+		<div class="flex justify-end gap-2 pt-2">
+			<button
+				type="button"
+				onclick={() => (rulesModalOpen = false)}
+				class="rounded-full border border-neutral-300 px-4 py-2 text-xs font-bold text-neutral-700 dark:border-white/20 dark:text-neutral-200"
+			>
+				Batal
+			</button>
+			<button
+				type="submit"
+				disabled={savingRules}
+				class="rounded-full bg-neutral-950 px-5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+			>
+				{savingRules ? 'Menyimpan...' : 'Simpan Aturan Poin'}
+			</button>
+		</div>
+	</form>
 </Modal>
 
 <Toast message={toastMessage} variant={toastVariant} onDismiss={() => (toastMessage = null)} />

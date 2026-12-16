@@ -23,10 +23,6 @@ export const variables = defineEnvVars({
 		description: 'Base URL aplikasi untuk Better Auth',
 		schema: optionalString
 	},
-	ALLOW_ADMIN_SIGNUP: {
-		description: 'Aktifkan "true" sementara untuk registrasi admin awal',
-		schema: (value) => value === 'true'
-	},
 	R2_PUBLIC_URL: {
 		description: 'Custom domain publik Cloudflare R2 (opsional; default memakai /api/media/...)',
 		schema: optionalString

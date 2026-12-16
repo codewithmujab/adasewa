@@ -1,4 +1,4 @@
-import { apiError, apiSuccess, formatZodErrors, requireAdmin } from '#lib/server/api/response';
+import { apiError, apiSuccess, formatZodErrors, requireSuperAdmin } from '#lib/server/api/response';
 import {
 	ALLOWED_IMAGE_MIME_TYPES,
 	MAX_MEDIA_SIZE_BYTES,
@@ -13,12 +13,23 @@ import {
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk mengunggah media.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat mengunggah media.'
 	);
 	if (unauthorized) {
 		return unauthorized;
+	}
+
+	const contentLengthHeader = request.headers.get('content-length');
+	if (contentLengthHeader) {
+		const declaredSize = Number(contentLengthHeader);
+		if (Number.isFinite(declaredSize) && declaredSize > MAX_MEDIA_SIZE_BYTES + 256 * 1024) {
+			return apiError('Ukuran request melebihi batas maksimal 5 MB.', {
+				status: 413,
+				headers: { 'Cache-Control': 'private, no-store' }
+			});
+		}
 	}
 
 	const bucket = getMediaBucket(platform);

@@ -10,7 +10,7 @@ export const mediaUrlSchema = z
 	.max(2048, 'URL gambar maksimal 2048 karakter.')
 	.refine(
 		(value) => {
-			if (value.startsWith('/')) {
+			if (value.startsWith('/') && !value.startsWith('//')) {
 				return true;
 			}
 			try {

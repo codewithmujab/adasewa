@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import { getPgErrorCode } from '#lib/server/api/response';
 import type { Database } from '#lib/server/db';
 import {
 	pointTransactions,
@@ -49,29 +50,54 @@ export async function recordPointMovement(
 		return null;
 	}
 
-	const [tx] = await db
-		.insert(pointTransactions)
-		.values({
-			userId: params.userId,
-			orderId: params.orderId ?? null,
-			orderCode: params.orderCode ?? null,
-			type: params.type,
-			points: cleanDelta,
-			balanceAfter: updatedUser.pointBalance,
-			description: params.description
-		})
-		.returning();
+	try {
+		const [tx] = await db
+			.insert(pointTransactions)
+			.values({
+				userId: params.userId,
+				orderId: params.orderId ?? null,
+				orderCode: params.orderCode ?? null,
+				type: params.type,
+				points: cleanDelta,
+				balanceAfter: updatedUser.pointBalance,
+				description: params.description
+			})
+			.returning();
 
-	if (!tx) return null;
+		if (!tx) {
+			// Kompensasi rollback saldo user jika insert mutasi gagal
+			await db
+				.update(user)
+				.set({
+					pointBalance: sql`GREATEST(0, ${user.pointBalance} - ${cleanDelta})`,
+					updatedAt: new Date()
+				})
+				.where(eq(user.id, params.userId));
+			return null;
+		}
 
-	return {
-		newBalance: updatedUser.pointBalance,
-		transaction: tx
-	};
+		return {
+			newBalance: updatedUser.pointBalance,
+			transaction: tx
+		};
+	} catch (error: unknown) {
+		// Kompensasi rollback saldo user bila insert mutasi ditolak (mis. unique index)
+		await db
+			.update(user)
+			.set({
+				pointBalance: sql`GREATEST(0, ${user.pointBalance} - ${cleanDelta})`,
+				updatedAt: new Date()
+			})
+			.where(eq(user.id, params.userId));
+		if (getPgErrorCode(error) === '23505') {
+			return null;
+		}
+		throw error;
+	}
 }
 
 /**
- * Mengkreditkan poin ke Rekening Poin penyewa setelah barang dikembalikan (idempoten).
+ * Mengkreditkan poin ke Rekening Poin penyewa setelah barang dikembalikan (atomik & idempoten via CTE + partial unique index).
  */
 export async function awardOrderReturnPoints(
 	db: Database,
@@ -85,41 +111,80 @@ export async function awardOrderReturnPoints(
 	const cleanPoints = Math.max(0, Math.trunc(params.points));
 	const now = new Date();
 
-	// Guard idempoten: hanya proses jika points_awarded_at masih NULL
-	const [claimed] = await db
-		.update(rentalOrders)
-		.set({
-			pointsEarned: cleanPoints,
-			pointsAwardedAt: now,
-			updatedAt: now
-		})
-		.where(and(eq(rentalOrders.id, params.orderId), sql`${rentalOrders.pointsAwardedAt} IS NULL`))
-		.returning({ id: rentalOrders.id });
-
-	if (!claimed) {
-		return null;
-	}
-
 	if (cleanPoints === 0) {
+		const [claimed] = await db
+			.update(rentalOrders)
+			.set({
+				pointsEarned: 0,
+				pointsAwardedAt: now,
+				updatedAt: now
+			})
+			.where(and(eq(rentalOrders.id, params.orderId), sql`${rentalOrders.pointsAwardedAt} IS NULL`))
+			.returning({ id: rentalOrders.id });
+
+		if (!claimed) return null;
 		const balance = await getUserPointBalance(db, params.userId);
 		return { awarded: 0, newBalance: balance };
 	}
 
-	const movement = await recordPointMovement(db, {
-		userId: params.userId,
-		delta: cleanPoints,
-		type: 'earn_return',
-		orderId: params.orderId,
-		orderCode: params.orderCode,
-		description: `Poin sewa dari pengembalian pesanan ${params.orderCode}`
-	});
+	const description = `Poin sewa dari pengembalian pesanan ${params.orderCode}`;
 
-	if (!movement) return null;
-	return { awarded: cleanPoints, newBalance: movement.newBalance };
+	try {
+		const result = await db.execute(sql`
+			WITH claimed_order AS (
+				UPDATE "rental_orders"
+				SET "points_earned" = ${cleanPoints},
+					"points_awarded_at" = ${now},
+					"updated_at" = ${now}
+				WHERE "id" = ${params.orderId}::uuid
+					AND "points_awarded_at" IS NULL
+				RETURNING "id", "user_id"
+			),
+			updated_user AS (
+				UPDATE "user"
+				SET "point_balance" = "point_balance" + ${cleanPoints},
+					"updated_at" = ${now}
+				FROM claimed_order
+				WHERE "user"."id" = claimed_order."user_id"
+				RETURNING "user"."point_balance" AS new_balance
+			),
+			inserted_tx AS (
+				INSERT INTO "point_transactions" (
+					"user_id", "order_id", "order_code", "type", "points", "balance_after", "description"
+				)
+				SELECT
+					${params.userId},
+					${params.orderId}::uuid,
+					${params.orderCode},
+					'earn_return',
+					${cleanPoints},
+					updated_user.new_balance,
+					${description}
+				FROM updated_user
+				RETURNING "balance_after"
+			)
+			SELECT "balance_after" FROM inserted_tx
+		`);
+
+		const rows = (result as { rows?: Array<{ balance_after?: unknown }> }).rows ?? [];
+		const first = rows[0];
+		if (!first || first.balance_after === undefined) {
+			return null;
+		}
+		return {
+			awarded: cleanPoints,
+			newBalance: Number(first.balance_after)
+		};
+	} catch (error: unknown) {
+		if (getPgErrorCode(error) === '23505') {
+			return null;
+		}
+		throw error;
+	}
 }
 
 /**
- * Mengembalikan poin yang sempat dipakai saat checkout jika pesanan dibatalkan (idempoten).
+ * Mengembalikan poin yang sempat dipakai saat checkout jika pesanan dibatalkan (atomik & idempoten via CTE + partial unique index).
  */
 export async function refundOrderRedeemedPoints(
 	db: Database,
@@ -130,29 +195,50 @@ export async function refundOrderRedeemedPoints(
 		pointsRedeemed: number;
 	}
 ): Promise<boolean> {
-	if (params.pointsRedeemed <= 0) return false;
+	const cleanPoints = Math.max(0, Math.trunc(params.pointsRedeemed));
+	if (cleanPoints <= 0) return false;
 
-	const existingRefund = await db
-		.select({ id: pointTransactions.id })
-		.from(pointTransactions)
-		.where(
-			and(
-				eq(pointTransactions.orderId, params.orderId),
-				eq(pointTransactions.type, 'refund_cancel')
+	const now = new Date();
+	const description = `Pengembalian poin dari pesanan dibatalkan ${params.orderCode}`;
+
+	try {
+		const result = await db.execute(sql`
+			WITH updated_user AS (
+				UPDATE "user"
+				SET "point_balance" = "point_balance" + ${cleanPoints},
+					"updated_at" = ${now}
+				WHERE "id" = ${params.userId}
+					AND NOT EXISTS (
+						SELECT 1 FROM "point_transactions"
+						WHERE "order_id" = ${params.orderId}::uuid
+							AND "type" = 'refund_cancel'
+					)
+				RETURNING "point_balance" AS new_balance
+			),
+			inserted_tx AS (
+				INSERT INTO "point_transactions" (
+					"user_id", "order_id", "order_code", "type", "points", "balance_after", "description"
+				)
+				SELECT
+					${params.userId},
+					${params.orderId}::uuid,
+					${params.orderCode},
+					'refund_cancel',
+					${cleanPoints},
+					updated_user.new_balance,
+					${description}
+				FROM updated_user
+				RETURNING "id"
 			)
-		)
-		.limit(1);
+			SELECT "id" FROM inserted_tx
+		`);
 
-	if (existingRefund.length > 0) return false;
-
-	const movement = await recordPointMovement(db, {
-		userId: params.userId,
-		delta: params.pointsRedeemed,
-		type: 'refund_cancel',
-		orderId: params.orderId,
-		orderCode: params.orderCode,
-		description: `Pengembalian poin dari pesanan dibatalkan ${params.orderCode}`
-	});
-
-	return Boolean(movement);
+		const rows = (result as { rows?: Array<{ id?: unknown }> }).rows ?? [];
+		return rows.length > 0;
+	} catch (error: unknown) {
+		if (getPgErrorCode(error) === '23505') {
+			return false;
+		}
+		throw error;
+	}
 }

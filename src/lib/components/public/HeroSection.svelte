@@ -1,29 +1,27 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { CompanySettings } from '#lib/server/db/schema';
+	import type { Branch, CompanySettings } from '#lib/server/db/schema';
 	import { rentalCart } from '#lib/stores/cart.svelte';
+	import { resolveCmsConfig, type ResolvedCmsConfig } from '#lib/utils/cms';
 
 	interface Props {
 		settings: CompanySettings;
+		branches?: Branch[];
+		cmsConfig?: ResolvedCmsConfig;
 		totalItems: number;
 		totalCategories: number;
 	}
 
-	let { settings, totalItems, totalCategories }: Props = $props();
+	let { settings, branches = [], cmsConfig, totalItems, totalCategories }: Props = $props();
 	let searchQuery = $state('');
 
-	const popularSearches = [
-		'Proyektor',
-		'Sound System',
-		'iPhone 16 Pro Max',
-		'Laptop ROG',
-		'Paket Streaming',
-		'Genset',
-		'Mobil',
-		'Stroller',
-		'Tenda',
-		'Toga Wisuda'
-	] as const;
+	let resolvedCms = $derived(cmsConfig ?? resolveCmsConfig(settings));
+	let branchCitiesLabel = $derived(
+		branches.length > 0 ? `Cabang ${branches.map((b) => b.city).join(' & ')}` : settings.companyName
+	);
+	let regionShortList = $derived(
+		resolvedCms.deliveryRegions.map((r) => r.label).join(' · ')
+	);
 
 	function handleSearch(event: SubmitEvent): void {
 		event.preventDefault();
@@ -50,7 +48,7 @@
 					<span
 						class="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] dark:bg-emerald-400 dark:shadow-[0_0_8px_#34d399]"
 					></span>
-					Cabang Bogor &amp; Depok · Delivery DKI · Jabar · Jateng · DIY
+					{branchCitiesLabel}{#if regionShortList} · Delivery {regionShortList}{/if}
 				</span>
 
 				<h1
@@ -63,7 +61,7 @@
 					{settings.aboutShort}
 				</p>
 
-				<!-- Instant Catalog Search (Bold High-Contrast Pill) -->
+				<!-- Instant Catalog Search -->
 				<form
 					onsubmit={handleSearch}
 					class="mx-auto mt-9 flex max-w-2xl flex-col gap-2.5 rounded-[2rem] border-2 border-neutral-200 bg-surface p-2 shadow-sm transition focus-within:border-neutral-950 sm:flex-row sm:items-center sm:rounded-full dark:border-white/20 dark:bg-black dark:shadow-xl dark:shadow-black/50 dark:focus-within:border-white"
@@ -97,20 +95,22 @@
 					</button>
 				</form>
 
-				<!-- Popular Search Chips -->
-				<div class="mt-5 flex flex-wrap items-center justify-center gap-2">
-					<span class="mr-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-						Populer:
-					</span>
-					{#each popularSearches as term (term)}
-						<a
-							href={`/katalog?q=${encodeURIComponent(term)}`}
-							class="rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white dark:hover:bg-white dark:hover:text-black"
-						>
-							{term}
-						</a>
-					{/each}
-				</div>
+				<!-- Popular Search Chips (Dinamis dari DB CMS) -->
+				{#if resolvedCms.popularSearches.length > 0}
+					<div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+						<span class="mr-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+							Populer:
+						</span>
+						{#each resolvedCms.popularSearches as term (term)}
+							<a
+								href={`/katalog?q=${encodeURIComponent(term)}`}
+								class="rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white dark:hover:bg-white dark:hover:text-black"
+							>
+								{term}
+							</a>
+						{/each}
+					</div>
+				{/if}
 
 				<div class="mt-9 flex flex-wrap items-center justify-center gap-3">
 					<a
@@ -152,7 +152,7 @@
 					Pilihan Unit
 				</p>
 				<p class="mt-2.5 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
-					{totalItems > 0 ? `${totalItems}+` : '135+'}
+					{totalItems > 0 ? `${totalItems}+` : 'Lengkap'}
 				</p>
 				<p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
 					Sewa 1 atau banyak barang sekaligus dalam satu keranjang.
@@ -169,7 +169,7 @@
 					Real-Time
 				</p>
 				<p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-					Tarif per cabang Bogor &amp; Depok langsung terhitung otomatis.
+					Tarif &amp; stok {branchCitiesLabel} langsung terhitung otomatis.
 				</p>
 			</div>
 
@@ -180,10 +180,10 @@
 					Area Delivery
 				</p>
 				<p class="mt-2.5 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
-					4 Provinsi
+					{resolvedCms.deliveryRegions.length} Wilayah
 				</p>
 				<p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-					Antar-jemput DKI, Jabar, Jateng &amp; DIY atau ambil di kios.
+					Antar-jemput {regionShortList} atau ambil langsung di kios.
 				</p>
 			</div>
 
@@ -194,7 +194,7 @@
 					Loyalitas Sewa
 				</p>
 				<p class="mt-2.5 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white">
-					{totalCategories > 0 ? `${totalCategories}` : '10'} Kategori
+					{totalCategories} Kategori
 				</p>
 				<p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
 					Bonus Rekening Poin otomatis tiap pengembalian + voucher promo.

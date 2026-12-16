@@ -36,7 +36,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	]);
 
 	const category = categoryRows[0];
-	if (!category) {
+	if (!category || !category.isPublished) {
 		throw error(404, 'Kategori barang tidak ditemukan.');
 	}
 

@@ -5,8 +5,9 @@ import {
 	escapeLikePattern,
 	formatZodErrors,
 	getPgErrorCode,
+	isStaffRole,
 	parseJsonBody,
-	requireAdmin
+	requireSuperAdmin
 } from '#lib/server/api/response';
 import { portfolios, services, type Portfolio } from '#lib/server/db/schema';
 import { createPortfolioSchema, portfolioListQuerySchema, slugify } from '#lib/schemas/portfolio';
@@ -34,11 +35,11 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 
 	const { page, limit, search, category, serviceId, featured, includeUnpublished } =
 		parsedQuery.data;
-	const isAdmin = Boolean(locals.user && locals.session);
+	const isAdmin = Boolean(locals.user && locals.session && isStaffRole(locals.user.role));
 
 	if (includeUnpublished && !isAdmin) {
-		return apiError('Akses ditolak. Login diperlukan untuk melihat portofolio draft.', {
-			status: 401,
+		return apiError('Akses ditolak. Hak akses admin diperlukan untuk melihat portofolio draft.', {
+			status: locals.user && locals.session ? 403 : 401,
 			headers: { 'Cache-Control': 'private, no-store' }
 		});
 	}
@@ -114,9 +115,9 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk menambahkan portofolio.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat menambahkan portofolio.'
 	);
 	if (unauthorized) {
 		return unauthorized;

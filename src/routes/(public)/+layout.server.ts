@@ -1,6 +1,8 @@
+import { asc, eq } from 'drizzle-orm';
 import { getActiveBranches } from '#lib/server/branches';
 import { getCompanySettings } from '#lib/server/cms/defaults';
-import { getUserPointBalance } from '#lib/server/points';
+import { rentalCategories, user } from '#lib/server/db/schema';
+import { resolveCmsConfig } from '#lib/utils/cms';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, setHeaders, url }) => {
@@ -18,15 +20,42 @@ export const load: LayoutServerLoad = async ({ locals, setHeaders, url }) => {
 				: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
 	});
 
-	const [settings, activeBranches, pointBalance] = await Promise.all([
+	const [settings, activeBranches, footerCategories, userRow] = await Promise.all([
 		getCompanySettings(locals.db),
 		getActiveBranches(locals.db),
-		locals.user ? getUserPointBalance(locals.db, locals.user.id) : Promise.resolve(0)
+		locals.db
+			.select({
+				id: rentalCategories.id,
+				name: rentalCategories.name,
+				slug: rentalCategories.slug
+			})
+			.from(rentalCategories)
+			.where(eq(rentalCategories.isPublished, true))
+			.orderBy(asc(rentalCategories.sortOrder), asc(rentalCategories.name))
+			.limit(6),
+		locals.user
+			? locals.db
+					.select({
+						pointBalance: user.pointBalance,
+						phone: user.phone,
+						emergencyPhone: user.emergencyPhone,
+						deliveryRegion: user.deliveryRegion,
+						deliveryAddress: user.deliveryAddress
+					})
+					.from(user)
+					.where(eq(user.id, locals.user.id))
+					.limit(1)
+					.then((rows) => rows[0] ?? null)
+			: Promise.resolve(null)
 	]);
+
+	const cmsConfig = resolveCmsConfig(settings);
 
 	return {
 		settings,
+		cmsConfig,
 		branches: activeBranches,
+		footerCategories,
 		isAuthenticated,
 		currentUser: locals.user
 			? {
@@ -35,7 +64,11 @@ export const load: LayoutServerLoad = async ({ locals, setHeaders, url }) => {
 					email: locals.user.email,
 					role: locals.user.role ?? 'customer',
 					branchId: locals.user.branchId ?? null,
-					pointBalance
+					pointBalance: userRow?.pointBalance ?? 0,
+					phone: userRow?.phone ?? null,
+					emergencyPhone: userRow?.emergencyPhone ?? null,
+					deliveryRegion: userRow?.deliveryRegion ?? null,
+					deliveryAddress: userRow?.deliveryAddress ?? null
 				}
 			: null
 	};

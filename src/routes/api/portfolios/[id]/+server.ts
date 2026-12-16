@@ -4,8 +4,9 @@ import {
 	apiSuccess,
 	formatZodErrors,
 	getPgErrorCode,
+	isStaffRole,
 	parseJsonBody,
-	requireAdmin
+	requireSuperAdmin
 } from '#lib/server/api/response';
 import { portfolios, services, type NewPortfolio } from '#lib/server/db/schema';
 import { deleteR2ObjectsSafely } from '#lib/server/storage/r2';
@@ -28,7 +29,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 		.where(eq(portfolios.id, id))
 		.limit(1);
 
-	const isAdmin = Boolean(locals.user && locals.session);
+	const isAdmin = Boolean(locals.user && locals.session && isStaffRole(locals.user.role));
 
 	if (!portfolio || (!portfolio.isPublished && !isAdmin)) {
 		return apiError('Portofolio tidak ditemukan.', { status: 404 });
@@ -45,9 +46,9 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 };
 
 export const PATCH: RequestHandler = async ({ params, request, locals, platform }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk mengubah portofolio.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat mengubah portofolio.'
 	);
 	if (unauthorized) {
 		return unauthorized;
@@ -204,9 +205,9 @@ export const PATCH: RequestHandler = async ({ params, request, locals, platform 
 };
 
 export const DELETE: RequestHandler = async ({ params, locals, platform }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk menghapus portofolio.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat menghapus portofolio.'
 	);
 	if (unauthorized) {
 		return unauthorized;

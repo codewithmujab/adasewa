@@ -55,6 +55,27 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		return apiError('Pesanan yang dibatalkan tidak dapat diajukan pengembalian.', { status: 400 });
 	}
 
+	if (existing.orderStatus === 'return_requested') {
+		return apiError('Pengembalian barang untuk pesanan ini sudah diajukan sebelumnya.', {
+			status: 400
+		});
+	}
+
+	const isStaffAllowed = isSuperAdmin || isOwnBranchAdmin;
+	if (existing.orderStatus !== 'active_rental' && existing.orderStatus !== 'confirmed') {
+		return apiError(
+			'Pengajuan pengembalian hanya dapat dilakukan setelah pesanan terkonfirmasi atau sedang disewa.',
+			{ status: 400 }
+		);
+	}
+
+	if (!isStaffAllowed && existing.paymentStatus !== 'paid') {
+		return apiError(
+			'Pembayaran harus diverifikasi lunas terlebih dahulu sebelum mengajukan pengembalian barang.',
+			{ status: 400 }
+		);
+	}
+
 	const [updated] = await locals.db
 		.update(rentalOrders)
 		.set({

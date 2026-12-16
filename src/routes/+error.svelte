@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>{status} — Adasewa.id</title>
+	<title>Error {status}</title>
 </svelte:head>
 
 <main

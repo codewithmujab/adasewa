@@ -3,7 +3,8 @@ import type { PageServerLoad } from './$types';
 
 function sanitizeRedirectTo(raw: string | null): string | null {
 	if (!raw) return null;
-	if (!raw.startsWith('/') || raw.startsWith('//')) return null;
+	if (!/^\/(?![/\\])/.test(raw)) return null;
+	if (/[\r\n\0]/.test(raw)) return null;
 	return raw;
 }
 

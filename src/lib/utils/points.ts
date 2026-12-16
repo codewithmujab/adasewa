@@ -1,30 +1,50 @@
-export const POINT_EARN_UNIT_IDR = 10_000; // 1 Poin setiap Rp 10.000 subtotal sewa
-export const POINT_VALUE_IDR = 500; // 1 Poin = Rp 500 potongan transaksi berikutnya
-export const MAX_REDEEM_RATIO = 0.5; // Maksimal potongan poin 50% dari subtotal sewa
+import { DEFAULT_POINT_RULES, type ResolvedPointRules } from '#lib/utils/cms';
+
+export const POINT_EARN_UNIT_IDR = DEFAULT_POINT_RULES.earnUnitIdr;
+export const POINT_VALUE_IDR = DEFAULT_POINT_RULES.valueIdr;
+export const MAX_REDEEM_RATIO = DEFAULT_POINT_RULES.maxRedeemRatio;
 
 export function calculateEarnedPoints(
 	subtotalAmount: number,
-	returnCondition?: string | null
+	returnCondition?: string | null,
+	rules: Partial<ResolvedPointRules> = {}
 ): number {
 	if (subtotalAmount <= 0) return 0;
 	if (returnCondition === 'damaged' || returnCondition === 'missing_part') {
 		return 0;
 	}
-	return Math.max(1, Math.floor(subtotalAmount / POINT_EARN_UNIT_IDR));
+	const earnUnit =
+		rules.earnUnitIdr && rules.earnUnitIdr >= 1000
+			? rules.earnUnitIdr
+			: DEFAULT_POINT_RULES.earnUnitIdr;
+	return Math.max(1, Math.floor(subtotalAmount / earnUnit));
 }
 
 export function calculateMaxRedeemablePoints(
 	subtotalAmount: number,
-	availableBalance: number
+	availableBalance: number,
+	rules: Partial<ResolvedPointRules> = {}
 ): number {
 	if (subtotalAmount <= 0 || availableBalance <= 0) return 0;
-	const maxDiscountIdr = Math.floor(subtotalAmount * MAX_REDEEM_RATIO);
-	const maxPointsBySubtotal = Math.floor(maxDiscountIdr / POINT_VALUE_IDR);
+	const ratio =
+		rules.maxRedeemRatio && rules.maxRedeemRatio > 0 && rules.maxRedeemRatio <= 1
+			? rules.maxRedeemRatio
+			: DEFAULT_POINT_RULES.maxRedeemRatio;
+	const valueIdr =
+		rules.valueIdr && rules.valueIdr >= 100 ? rules.valueIdr : DEFAULT_POINT_RULES.valueIdr;
+
+	const maxDiscountIdr = Math.floor(subtotalAmount * ratio);
+	const maxPointsBySubtotal = Math.floor(maxDiscountIdr / valueIdr);
 	return Math.max(0, Math.min(Math.trunc(availableBalance), maxPointsBySubtotal));
 }
 
-export function calculatePointDiscountIdr(points: number): number {
-	return Math.max(0, Math.trunc(points)) * POINT_VALUE_IDR;
+export function calculatePointDiscountIdr(
+	points: number,
+	rules: Partial<ResolvedPointRules> = {}
+): number {
+	const valueIdr =
+		rules.valueIdr && rules.valueIdr >= 100 ? rules.valueIdr : DEFAULT_POINT_RULES.valueIdr;
+	return Math.max(0, Math.trunc(points)) * valueIdr;
 }
 
 export function formatPointAccountNumber(userId: string): string {

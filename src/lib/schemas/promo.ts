@@ -36,7 +36,7 @@ export const createPromoSchema = z
 		title: z.string().trim().min(3, 'Judul promo minimal 3 karakter.').max(140),
 		description: z.string().trim().min(5, 'Deskripsi promo minimal 5 karakter.').max(1000),
 		discountType: z.enum(['percentage', 'fixed']),
-		discountValue: z.number().int().min(1, 'Nilai diskon minimal 1.'),
+		discountValue: z.number().int().min(1, 'Nilai diskon minimal 1.').max(100_000_000, 'Nilai diskon terlalu besar.'),
 		maxDiscountAmount: z.number().int().min(1000).max(100_000_000).nullable().optional(),
 		minOrderAmount: z.number().int().min(0).max(100_000_000).default(0),
 		usageLimit: z.number().int().min(1).max(1_000_000).nullable().optional(),
@@ -69,7 +69,7 @@ export const updatePromoSchema = z
 		title: z.string().trim().min(3).max(140).optional(),
 		description: z.string().trim().min(5).max(1000).optional(),
 		discountType: z.enum(['percentage', 'fixed']).optional(),
-		discountValue: z.number().int().min(1).optional(),
+		discountValue: z.number().int().min(1).max(100_000_000).optional(),
 		maxDiscountAmount: z.number().int().min(1000).max(100_000_000).nullable().optional(),
 		minOrderAmount: z.number().int().min(0).max(100_000_000).optional(),
 		usageLimit: z.number().int().min(1).max(1_000_000).nullable().optional(),
@@ -77,6 +77,30 @@ export const updatePromoSchema = z
 		expiresAt: nullableIsoDateSchema.optional(),
 		isActive: z.boolean().optional(),
 		showOnLanding: z.boolean().optional()
+	})
+	.superRefine((data, ctx) => {
+		if (
+			data.discountType === 'percentage' &&
+			data.discountValue !== undefined &&
+			data.discountValue > 90
+		) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['discountValue'],
+				message: 'Diskon persentase maksimal 90%.'
+			});
+		}
+		if (
+			data.startsAt instanceof Date &&
+			data.expiresAt instanceof Date &&
+			data.expiresAt < data.startsAt
+		) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['expiresAt'],
+				message: 'Tanggal berakhir tidak boleh lebih awal dari tanggal mulai.'
+			});
+		}
 	})
 	.refine((data) => Object.values(data).some((v) => v !== undefined), {
 		message: 'Minimal satu field harus dikirim untuk memperbarui promo.'

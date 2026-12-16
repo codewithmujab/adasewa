@@ -32,6 +32,7 @@
 			variant: null,
 			pricePerDay: branchPricing.pricePerDay,
 			unitLabel: item.unitLabel,
+			minDurationDays: item.minDurationDays,
 			quantity: 1,
 			stockQty: branchPricing.stockQty,
 			requiresDeposit: item.requiresDeposit,

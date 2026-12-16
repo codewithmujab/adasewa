@@ -4,7 +4,7 @@ import {
 	apiSuccess,
 	formatZodErrors,
 	parseJsonBody,
-	requireAdmin
+	requireSuperAdmin
 } from '#lib/server/api/response';
 import { user } from '#lib/server/db/schema';
 import { adminAdjustPointsSchema } from '#lib/schemas/order';
@@ -12,9 +12,9 @@ import { recordPointMovement } from '#lib/server/points';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Hanya admin yang dapat menyesuaikan saldo Rekening Poin.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat menyesuaikan saldo Rekening Poin.'
 	);
 	if (unauthorized) return unauthorized;
 

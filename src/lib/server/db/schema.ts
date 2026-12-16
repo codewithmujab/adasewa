@@ -1,4 +1,4 @@
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
 	boolean,
 	index,
@@ -53,6 +53,60 @@ export interface RentalItemSpec {
 	value: string;
 }
 
+export interface CmsFaqItem {
+	q: string;
+	a: string;
+}
+
+export interface CmsRentalStep {
+	num: string;
+	title: string;
+	desc: string;
+}
+
+export interface CmsDeliveryRegion {
+	value: string;
+	label: string;
+	areas: string;
+}
+
+export interface CmsRentalTerm {
+	title: string;
+	desc: string;
+}
+
+export interface CmsPointRules {
+	earnUnitIdr?: number;
+	valueIdr?: number;
+	maxRedeemRatio?: number;
+}
+
+export interface CompanyCmsConfig {
+	faqs?: CmsFaqItem[];
+	rentalSteps?: CmsRentalStep[];
+	deliveryRegions?: CmsDeliveryRegion[];
+	rentalTerms?: CmsRentalTerm[];
+	popularSearches?: string[];
+	infoSources?: string[];
+	pointRules?: CmsPointRules;
+}
+
+export interface PersistedCartItem {
+	key: string;
+	itemId: string;
+	slug: string;
+	name: string;
+	categoryName: string;
+	imageUrl: string | null;
+	variant: string | null;
+	pricePerDay: number;
+	unitLabel: string;
+	minDurationDays: number;
+	quantity: number;
+	stockQty: number;
+	requiresDeposit: boolean;
+}
+
 // ============================================================================
 // Tabel Cabang Penyewaan (Multi-Branch: Bogor, Depok, dll.)
 // ============================================================================
@@ -96,6 +150,10 @@ export const user = pgTable('user', {
 	role: text('role').notNull().default('customer'),
 	branchId: uuid('branch_id').references(() => branches.id, { onDelete: 'set null' }),
 	pointBalance: integer('point_balance').notNull().default(0),
+	phone: varchar('phone', { length: 40 }),
+	emergencyPhone: varchar('emergency_phone', { length: 40 }),
+	deliveryRegion: varchar('delivery_region', { length: 64 }),
+	deliveryAddress: text('delivery_address'),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	updatedAt: timestamp('updated_at', { withTimezone: true })
 		.notNull()
@@ -242,6 +300,7 @@ export const companySettings = pgTable('company_settings', {
 	imageKey: text('image_key'),
 	imageUrl: text('image_url'),
 	socialLinks: jsonb('social_links').$type<CompanySocialLinks>().notNull().default({}),
+	cmsConfig: jsonb('cms_config').$type<CompanyCmsConfig>().notNull().default({}),
 	metaTitle: varchar('meta_title', { length: 160 }),
 	metaDescription: varchar('meta_description', { length: 320 }),
 	updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -415,6 +474,7 @@ export const rentalOrders = pgTable(
 		promoId: uuid('promo_id').references(() => promoCodes.id, { onDelete: 'set null' }),
 		promoCode: varchar('promo_code', { length: 40 }),
 		promoDiscountAmount: integer('promo_discount_amount').notNull().default(0),
+		promoRestoredAt: timestamp('promo_restored_at', { withTimezone: true }),
 		pointsRedeemed: integer('points_redeemed').notNull().default(0),
 		pointsDiscountAmount: integer('points_discount_amount').notNull().default(0),
 		pointsEarned: integer('points_earned').notNull().default(0),
@@ -501,9 +561,30 @@ export const pointTransactions = pgTable(
 	},
 	(table) => [
 		index('point_transactions_user_created_idx').on(table.userId, table.createdAt),
-		index('point_transactions_order_id_idx').on(table.orderId)
+		index('point_transactions_order_id_idx').on(table.orderId),
+		uniqueIndex('point_transactions_order_type_uidx')
+			.on(table.orderId, table.type)
+			.where(sql`"order_id" IS NOT NULL AND "type" IN ('earn_return', 'refund_cancel')`)
 	]
 );
+
+// ============================================================================
+// Tabel Keranjang Sewa Tersinkronisasi per User (Database-Persisted Cart)
+// ============================================================================
+
+export const userCarts = pgTable('user_carts', {
+	userId: text('user_id')
+		.primaryKey()
+		.references(() => user.id, { onDelete: 'cascade' }),
+	branchId: uuid('branch_id').references(() => branches.id, { onDelete: 'set null' }),
+	startDate: varchar('start_date', { length: 10 }).notNull(),
+	endDate: varchar('end_date', { length: 10 }).notNull(),
+	items: jsonb('items').$type<PersistedCartItem[]>().notNull().default([]),
+	updatedAt: timestamp('updated_at', { withTimezone: true })
+		.notNull()
+		.defaultNow()
+		.$onUpdate(() => new Date())
+});
 
 // ============================================================================
 // Relasi Drizzle ORM
@@ -618,3 +699,6 @@ export type NewBranch = typeof branches.$inferInsert;
 
 export type BranchItemStock = typeof branchItemStocks.$inferSelect;
 export type NewBranchItemStock = typeof branchItemStocks.$inferInsert;
+
+export type UserCart = typeof userCarts.$inferSelect;
+export type NewUserCart = typeof userCarts.$inferInsert;

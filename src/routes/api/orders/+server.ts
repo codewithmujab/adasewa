@@ -1,11 +1,15 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, notInArray, sql } from 'drizzle-orm';
+import { uuidSchema } from '#lib/schemas/common';
+import { createOrderSchema } from '#lib/schemas/order';
 import {
 	apiError,
 	apiSuccess,
 	formatZodErrors,
+	getPgErrorCode,
 	parseJsonBody,
 	requireAuth
 } from '#lib/server/api/response';
+import { getCompanySettings } from '#lib/server/cms/defaults';
 import {
 	branchItemStocks,
 	branches,
@@ -14,6 +18,8 @@ import {
 	rentalItems,
 	rentalOrderItems,
 	rentalOrders,
+	user,
+	userCarts,
 	type Branch,
 	type BranchItemStock,
 	type RentalCategory,
@@ -21,9 +27,14 @@ import {
 	type RentalOrder,
 	type RentalOrderItem
 } from '#lib/server/db/schema';
-import { createOrderSchema } from '#lib/schemas/order';
 import { getUserPointBalance, recordPointMovement } from '#lib/server/points';
-import { incrementPromoUsage, validatePromoForSubtotal } from '#lib/server/promo';
+import {
+	decrementPromoUsage,
+	incrementPromoUsage,
+	validatePromoForSubtotal
+} from '#lib/server/promo';
+import { checkRateLimit, getClientIp } from '#lib/server/rate-limit';
+import { resolvePointRules } from '#lib/utils/cms';
 import { calculateDurationDays } from '#lib/utils/orders';
 import {
 	calculateMaxRedeemablePoints,
@@ -32,13 +43,19 @@ import {
 import type { RequestHandler } from './$types';
 
 function generateOrderCode(branchCode: string): string {
-	const now = new Date();
-	const y = now.getFullYear();
-	const m = String(now.getMonth() + 1).padStart(2, '0');
-	const d = String(now.getDate()).padStart(2, '0');
-	const rand = Math.floor(1000 + Math.random() * 9000);
+	const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
+	const y = now.getUTCFullYear();
+	const m = String(now.getUTCMonth() + 1).padStart(2, '0');
+	const d = String(now.getUTCDate()).padStart(2, '0');
+	const bytes = new Uint8Array(4);
+	crypto.getRandomValues(bytes);
+	const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+	let suffix = '';
+	for (const b of bytes) {
+		suffix += alphabet[b % alphabet.length];
+	}
 	const cleanCode = branchCode.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 4) || 'ASW';
-	return `ASW-${cleanCode}-${y}${m}${d}-${rand}`;
+	return `ASW-${cleanCode}-${y}${m}${d}-${suffix}`;
 }
 
 export const GET: RequestHandler = async ({ url, locals }) => {
@@ -47,9 +64,18 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 
 	const currentUser = locals.user!;
 	const wantsAll = url.searchParams.get('scope') === 'all';
-	const filterBranchId = url.searchParams.get('branchId');
+	const rawBranchId = url.searchParams.get('branchId');
 	const isSuperAdmin = currentUser.role === 'admin';
 	const isBranchAdmin = currentUser.role === 'branch_admin';
+
+	let filterBranchId: string | null = null;
+	if (rawBranchId) {
+		const branchCheck = uuidSchema.safeParse(rawBranchId);
+		if (!branchCheck.success) {
+			return apiError('Parameter branchId harus berupa UUID yang valid.', { status: 400 });
+		}
+		filterBranchId = branchCheck.data;
+	}
 
 	let orders: RentalOrder[];
 	if (wantsAll && isSuperAdmin) {
@@ -65,13 +91,15 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 					.from(rentalOrders)
 					.orderBy(desc(rentalOrders.createdAt))
 					.limit(100);
-	} else if (wantsAll && isBranchAdmin && currentUser.branchId) {
-		orders = await locals.db
-			.select()
-			.from(rentalOrders)
-			.where(eq(rentalOrders.branchId, currentUser.branchId))
-			.orderBy(desc(rentalOrders.createdAt))
-			.limit(100);
+	} else if (wantsAll && isBranchAdmin) {
+		orders = currentUser.branchId
+			? await locals.db
+					.select()
+					.from(rentalOrders)
+					.where(eq(rentalOrders.branchId, currentUser.branchId))
+					.orderBy(desc(rentalOrders.createdAt))
+					.limit(100)
+			: [];
 	} else {
 		orders = await locals.db
 			.select()
@@ -123,6 +151,18 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	if (unauthorized) return unauthorized;
 
 	const currentUser = locals.user!;
+	const rateKey = `order-create:${currentUser.id}:${getClientIp(request)}`;
+	const rate = checkRateLimit(rateKey, 20, 60_000);
+	if (!rate.allowed) {
+		return apiError('Terlalu banyak percobaan pembuatan pesanan. Coba lagi sebentar.', {
+			status: 429,
+			headers: {
+				'Cache-Control': 'private, no-store',
+				'Retry-After': String(rate.retryAfterSec)
+			}
+		});
+	}
+
 	const parsedBody = await parseJsonBody(request);
 	if (!parsedBody.ok) return parsedBody.response;
 
@@ -137,7 +177,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const input = validation.data;
 	const uniqueItemIds = Array.from(new Set(input.items.map((i) => i.itemId)));
 
-	// Resolusi cabang penyewaan (Bogor / Depok / cabang aktif lainnya)
+	// Resolusi cabang penyewaan aktif
 	let selectedBranch: Branch | undefined;
 	if (input.branchId) {
 		const [foundBranch] = await locals.db
@@ -160,7 +200,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		return apiError('Cabang penyewaan tidak ditemukan atau sedang tidak aktif.', { status: 422 });
 	}
 
-	const [dbItems, dbCategories, branchStocks] = await Promise.all([
+	const [settings, dbItems, dbCategories, branchStocks, overlappingBookedRows] = await Promise.all([
+		getCompanySettings(locals.db),
 		locals.db.select().from(rentalItems).where(inArray(rentalItems.id, uniqueItemIds)),
 		locals.db.select().from(rentalCategories),
 		locals.db
@@ -171,14 +212,47 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 					eq(branchItemStocks.branchId, selectedBranch.id),
 					inArray(branchItemStocks.rentalItemId, uniqueItemIds)
 				)
+			),
+		locals.db
+			.select({
+				rentalItemId: rentalOrderItems.rentalItemId,
+				bookedQty: sql<number>`coalesce(sum(${rentalOrderItems.quantity}), 0)::int`
+			})
+			.from(rentalOrderItems)
+			.innerJoin(rentalOrders, eq(rentalOrderItems.orderId, rentalOrders.id))
+			.where(
+				and(
+					eq(rentalOrders.branchId, selectedBranch.id),
+					notInArray(rentalOrders.orderStatus, ['cancelled', 'returned']),
+					lte(rentalOrders.startDate, input.endDate),
+					gte(rentalOrders.endDate, input.startDate),
+					inArray(rentalOrderItems.rentalItemId, uniqueItemIds)
+				)
 			)
+			.groupBy(rentalOrderItems.rentalItemId)
 	]);
 
+	const pointRules = resolvePointRules(settings);
 	const itemMap = new Map<string, RentalItem>(dbItems.map((i) => [i.id, i]));
 	const categoryMap = new Map<string, RentalCategory>(dbCategories.map((c) => [c.id, c]));
 	const stockMap = new Map<string, BranchItemStock>(branchStocks.map((s) => [s.rentalItemId, s]));
+	const bookedByItem = new Map<string, number>();
+	for (const row of overlappingBookedRows) {
+		if (row.rentalItemId) {
+			bookedByItem.set(row.rentalItemId, Number(row.bookedQty ?? 0));
+		}
+	}
 
 	const durationDays = calculateDurationDays(input.startDate, input.endDate);
+
+	// Agregasi total kuantitas per itemId (cegah bypass split varian / duplikasi baris)
+	const requestedQtyByItem = new Map<string, number>();
+	for (const reqItem of input.items) {
+		requestedQtyByItem.set(
+			reqItem.itemId,
+			(requestedQtyByItem.get(reqItem.itemId) ?? 0) + reqItem.quantity
+		);
+	}
 
 	const preparedLines: Array<{
 		rentalItemId: string;
@@ -195,24 +269,67 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 	let subtotalAmount = 0;
 
-	for (const reqItem of input.items) {
-		const dbItem = itemMap.get(reqItem.itemId);
-		if (!dbItem || !dbItem.isPublished) {
+	// Validasi item, ketersediaan, metode pengiriman, durasi minimal, & stok kalender
+	for (const [itemId, totalRequestedQty] of requestedQtyByItem.entries()) {
+		const dbItem = itemMap.get(itemId);
+		const cat = dbItem ? categoryMap.get(dbItem.categoryId) : undefined;
+		if (!dbItem || !dbItem.isPublished || !cat || !cat.isPublished) {
 			return apiError('Salah satu barang di keranjang tidak lagi tersedia.', {
 				status: 400
 			});
 		}
 
+		if (input.deliveryMethod === 'delivery' && !dbItem.deliveryAvailable) {
+			return apiError(
+				`Barang "${dbItem.name}" hanya tersedia untuk pengambilan langsung di kios (tidak mendukung delivery).`,
+				{ status: 422 }
+			);
+		}
+
+		if (input.deliveryMethod === 'pickup' && !dbItem.pickupAvailable) {
+			return apiError(
+				`Barang "${dbItem.name}" hanya tersedia melalui layanan pengantaran (delivery).`,
+				{ status: 422 }
+			);
+		}
+
+		if (durationDays < dbItem.minDurationDays) {
+			return apiError(
+				`Barang "${dbItem.name}" memiliki durasi sewa minimal ${dbItem.minDurationDays} ${dbItem.unitLabel}.`,
+				{ status: 422 }
+			);
+		}
+
 		const branchStock = stockMap.get(dbItem.id);
-		if (branchStock && (!branchStock.isAvailable || branchStock.stockQty <= 0)) {
+		const totalInventory = branchStock
+			? branchStock.isAvailable
+				? branchStock.stockQty
+				: 0
+			: dbItem.stockQty;
+		const bookedQty = bookedByItem.get(dbItem.id) ?? 0;
+		const availableQty = Math.max(0, totalInventory - bookedQty);
+
+		if (totalInventory <= 0) {
 			return apiError(
 				`Barang "${dbItem.name}" sedang tidak tersedia di ${selectedBranch.name}.`,
 				{ status: 400 }
 			);
 		}
 
+		if (totalRequestedQty > availableQty) {
+			return apiError(
+				availableQty === 0
+					? `Stok "${dbItem.name}" di ${selectedBranch.name} sudah terpesan penuh pada tanggal ${input.startDate} s/d ${input.endDate}.`
+					: `Stok "${dbItem.name}" di ${selectedBranch.name} untuk tanggal tersebut hanya tersisa ${availableQty} unit (Anda meminta ${totalRequestedQty} unit).`,
+				{ status: 409 }
+			);
+		}
+	}
+
+	for (const reqItem of input.items) {
+		const dbItem = itemMap.get(reqItem.itemId)!;
+		const branchStock = stockMap.get(dbItem.id);
 		const categoryName = categoryMap.get(dbItem.categoryId)?.name ?? 'Lainnya';
-		// Gunakan harga otoritatif khusus cabang ini dari branch_item_stocks!
 		const unitPrice = branchStock ? branchStock.pricePerDay : (dbItem.pricePerDay ?? 0);
 		const lineTotal = unitPrice * reqItem.quantity * durationDays;
 		subtotalAmount += lineTotal;
@@ -234,7 +351,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const deliveryFee =
 		input.deliveryMethod === 'pickup' ? 0 : selectedBranch.deliveryFeeDefault;
 
-	// 1. Validasi & hitung Promo Diskon secara otoritatif di server (termasuk cek cabang!)
+	// 1. Validasi & hitung Promo Diskon secara otoritatif di server
 	let appliedPromoId: string | null = null;
 	let appliedPromoCode: string | null = null;
 	let promoDiscountAmount = 0;
@@ -254,13 +371,17 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		promoDiscountAmount = promoCheck.discountAmount;
 	}
 
-	// 2. Validasi & hitung pemakaian poin dari Rekening Poin penyewa (terhadap sisa subtotal setelah promo)
+	// 2. Validasi & hitung pemakaian poin (pakai aturan dinamis dari DB!)
 	const subtotalAfterPromo = Math.max(0, subtotalAmount - promoDiscountAmount);
 	let pointsRedeemed = 0;
 	let pointsDiscountAmount = 0;
 	if (input.pointsToRedeem > 0) {
 		const currentBalance = await getUserPointBalance(locals.db, currentUser.id);
-		const maxRedeemable = calculateMaxRedeemablePoints(subtotalAfterPromo, currentBalance);
+		const maxRedeemable = calculateMaxRedeemablePoints(
+			subtotalAfterPromo,
+			currentBalance,
+			pointRules
+		);
 		if (input.pointsToRedeem > maxRedeemable) {
 			return apiError(
 				`Poin yang dipakai melebihi batas (maksimal ${maxRedeemable} poin dari saldo ${currentBalance} poin).`,
@@ -268,18 +389,44 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			);
 		}
 		pointsRedeemed = input.pointsToRedeem;
-		pointsDiscountAmount = calculatePointDiscountIdr(pointsRedeemed);
+		pointsDiscountAmount = calculatePointDiscountIdr(pointsRedeemed, pointRules);
 	}
 
 	const totalAmount = Math.max(
 		0,
 		subtotalAmount + deliveryFee - promoDiscountAmount - pointsDiscountAmount
 	);
-	const orderCode = generateOrderCode(selectedBranch.code);
-	const paymentReference = `PAY-${orderCode}`;
+
+	let promoIncremented = false;
+	let pointsDebited = false;
+	let redeemedTxId: string | null = null;
+	let createdOrderId: string | null = null;
+	let finalOrderCode = generateOrderCode(selectedBranch.code);
+
+	const rollbackOnFailure = async (): Promise<void> => {
+		try {
+			if (createdOrderId) {
+				await locals.db.delete(rentalOrders).where(eq(rentalOrders.id, createdOrderId));
+			}
+			if (pointsDebited && pointsRedeemed > 0) {
+				await recordPointMovement(locals.db, {
+					userId: currentUser.id,
+					delta: pointsRedeemed,
+					type: 'refund_cancel',
+					orderCode: finalOrderCode,
+					description: `Rollback otomatis poin karena transaksi ${finalOrderCode} gagal disimpan`
+				});
+			}
+			if (promoIncremented && appliedPromoId) {
+				await decrementPromoUsage(locals.db, appliedPromoId);
+			}
+		} catch (rbErr: unknown) {
+			console.error('[POST /api/orders] Rollback error:', rbErr);
+		}
+	};
 
 	try {
-		// Kunci kuota promo secara atomik bila memakai kode promo
+		// Kunci kuota promo secara atomik
 		if (appliedPromoId) {
 			const incremented = await incrementPromoUsage(locals.db, appliedPromoId);
 			if (!incremented) {
@@ -287,78 +434,104 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 					status: 409
 				});
 			}
+			promoIncremented = true;
 		}
 
-		// Potong saldo Rekening Poin terlebih dahulu secara atomik bila memakai poin
-		let redeemedTxId: string | null = null;
+		// Potong saldo Rekening Poin secara atomik
 		if (pointsRedeemed > 0) {
 			const debited = await recordPointMovement(locals.db, {
 				userId: currentUser.id,
 				delta: -pointsRedeemed,
 				type: 'redeem_checkout',
-				orderCode,
-				description: `Pemakaian ${pointsRedeemed} poin untuk potongan pesanan ${orderCode}`
+				orderCode: finalOrderCode,
+				description: `Pemakaian ${pointsRedeemed} poin untuk potongan pesanan ${finalOrderCode}`
 			});
 			if (!debited) {
+				if (promoIncremented && appliedPromoId) {
+					await decrementPromoUsage(locals.db, appliedPromoId);
+				}
 				return apiError('Saldo Rekening Poin tidak mencukupi. Silakan muat ulang halaman.', {
 					status: 409
 				});
 			}
+			pointsDebited = true;
 			redeemedTxId = debited.transaction.id;
 		}
 
-		const [createdOrder] = await locals.db
-			.insert(rentalOrders)
-			.values({
-				orderCode,
-				branchId: selectedBranch.id,
-				branchName: selectedBranch.name,
-				branchAddress: selectedBranch.address,
-				branchWhatsapp: selectedBranch.whatsapp,
-				userId: currentUser.id,
-				customerName: input.customerName,
-				customerEmail: currentUser.email,
-				customerPhone: input.customerPhone,
-				emergencyPhone: input.emergencyPhone?.trim() || null,
-				deliveryMethod: input.deliveryMethod,
-				deliveryRegion:
-					input.deliveryMethod === 'delivery'
-						? (input.deliveryRegion ?? selectedBranch.city)
-						: `Ambil di Kios ${selectedBranch.name}`,
-				deliveryAddress:
-					input.deliveryMethod === 'delivery' ? (input.deliveryAddress?.trim() ?? null) : null,
-				infoSource: input.infoSource?.trim() || null,
-				notes: input.notes?.trim() || null,
-				startDate: input.startDate,
-				endDate: input.endDate,
-				durationDays,
-				subtotalAmount,
-				deliveryFee,
-				depositAmount: 0,
-				lateFee: 0,
-				promoId: appliedPromoId,
-				promoCode: appliedPromoCode,
-				promoDiscountAmount,
-				pointsRedeemed,
-				pointsDiscountAmount,
-				pointsEarned: 0,
-				totalAmount,
-				paymentMethod: input.paymentMethod,
-				paymentProvider: 'whatsapp_manual',
-				paymentReference,
-				paymentStatus: 'unpaid',
-				orderStatus: 'pending_payment'
-			})
-			.returning();
+		// Insert order dengan retry jika kode pesanan bentrok (23505)
+		let createdOrder: RentalOrder | undefined;
+		for (let attempt = 0; attempt < 5; attempt++) {
+			const candidateCode = attempt === 0 ? finalOrderCode : generateOrderCode(selectedBranch.code);
+			const paymentReference = `PAY-${candidateCode}`;
+			try {
+				const [inserted] = await locals.db
+					.insert(rentalOrders)
+					.values({
+						orderCode: candidateCode,
+						branchId: selectedBranch.id,
+						branchName: selectedBranch.name,
+						branchAddress: selectedBranch.address,
+						branchWhatsapp: selectedBranch.whatsapp,
+						userId: currentUser.id,
+						customerName: input.customerName,
+						customerEmail: currentUser.email,
+						customerPhone: input.customerPhone,
+						emergencyPhone: input.emergencyPhone?.trim() || null,
+						deliveryMethod: input.deliveryMethod,
+						deliveryRegion:
+							input.deliveryMethod === 'delivery'
+								? (input.deliveryRegion ?? selectedBranch.city)
+								: `Ambil di Kios ${selectedBranch.name}`,
+						deliveryAddress:
+							input.deliveryMethod === 'delivery' ? (input.deliveryAddress?.trim() ?? null) : null,
+						infoSource: input.infoSource?.trim() || null,
+						notes: input.notes?.trim() || null,
+						startDate: input.startDate,
+						endDate: input.endDate,
+						durationDays,
+						subtotalAmount,
+						deliveryFee,
+						depositAmount: 0,
+						lateFee: 0,
+						promoId: appliedPromoId,
+						promoCode: appliedPromoCode,
+						promoDiscountAmount,
+						pointsRedeemed,
+						pointsDiscountAmount,
+						pointsEarned: 0,
+						totalAmount,
+						paymentMethod: input.paymentMethod,
+						paymentProvider: 'whatsapp_manual',
+						paymentReference,
+						paymentStatus: 'unpaid',
+						orderStatus: 'pending_payment'
+					})
+					.returning();
+				createdOrder = inserted;
+				finalOrderCode = candidateCode;
+				break;
+			} catch (insertErr: unknown) {
+				if (getPgErrorCode(insertErr) === '23505' && attempt < 4) {
+					continue;
+				}
+				throw insertErr;
+			}
+		}
 
 		if (!createdOrder) {
+			await rollbackOnFailure();
 			return apiError('Gagal mencatat transaksi pesanan.', { status: 500 });
 		}
+		createdOrderId = createdOrder.id;
 
 		if (redeemedTxId) {
 			await locals.db
 				.update(pointTransactions)
-				.set({ orderId: createdOrder.id })
+				.set({
+					orderId: createdOrder.id,
+					orderCode: createdOrder.orderCode,
+					description: `Pemakaian ${pointsRedeemed} poin untuk potongan pesanan ${createdOrder.orderCode}`
+				})
 				.where(eq(pointTransactions.id, redeemedTxId));
 		}
 
@@ -383,6 +556,27 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			)
 			.returning();
 
+		// Simpan profil kontak/alamat pemesan & bersihkan keranjang DB (best-effort)
+		await Promise.allSettled([
+			locals.db
+				.update(user)
+				.set({
+					phone: input.customerPhone,
+					...(input.emergencyPhone?.trim()
+						? { emergencyPhone: input.emergencyPhone.trim() }
+						: {}),
+					...(input.deliveryMethod === 'delivery' && input.deliveryRegion
+						? { deliveryRegion: input.deliveryRegion }
+						: {}),
+					...(input.deliveryMethod === 'delivery' && input.deliveryAddress?.trim()
+						? { deliveryAddress: input.deliveryAddress.trim() }
+						: {}),
+					updatedAt: new Date()
+				})
+				.where(eq(user.id, currentUser.id)),
+			locals.db.delete(userCarts).where(eq(userCarts.userId, currentUser.id))
+		]);
+
 		return apiSuccess(
 			{
 				...createdOrder,
@@ -395,6 +589,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			}
 		);
 	} catch (error: unknown) {
+		await rollbackOnFailure();
 		console.error('[POST /api/orders] Database error:', error);
 		return apiError('Terjadi kesalahan saat menyimpan transaksi pesanan.', { status: 500 });
 	}

@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from '#lib/server/db';
-import { promoCodes, type PromoCode } from '#lib/server/db/schema';
+import { promoCodes, rentalOrders, type PromoCode } from '#lib/server/db/schema';
 import { formatRupiah } from '#lib/utils/catalog';
 import { calculatePromoDiscount, normalizePromoCode } from '#lib/utils/promo';
 
@@ -65,10 +65,10 @@ export async function validatePromoForSubtotal(
 		return { ok: false, message: `Promo "${promo.code}" sedang tidak aktif.` };
 	}
 
-	if (promo.branchId && branchId && promo.branchId !== branchId) {
+	if (promo.branchId && (!branchId || promo.branchId !== branchId)) {
 		return {
 			ok: false,
-			message: `Kode promo "${promo.code}" tidak berlaku untuk cabang yang sedang dipilih.`
+			message: `Kode promo "${promo.code}" hanya berlaku untuk cabang tertentu dan tidak cocok dengan cabang yang dipilih.`
 		};
 	}
 
@@ -123,4 +123,27 @@ export async function decrementPromoUsage(db: Database, promoId: string): Promis
 			updatedAt: new Date()
 		})
 		.where(eq(promoCodes.id, promoId));
+}
+
+/**
+ * Mengembalikan kuota promo tepat satu kali secara atomik saat pesanan dibatalkan.
+ */
+export async function restoreOrderPromoUsageOnce(
+	db: Database,
+	orderId: string,
+	promoId: string
+): Promise<boolean> {
+	const now = new Date();
+	const [claimed] = await db
+		.update(rentalOrders)
+		.set({
+			promoRestoredAt: now,
+			updatedAt: now
+		})
+		.where(and(eq(rentalOrders.id, orderId), sql`${rentalOrders.promoRestoredAt} IS NULL`))
+		.returning({ id: rentalOrders.id });
+
+	if (!claimed) return false;
+	await decrementPromoUsage(db, promoId);
+	return true;
 }

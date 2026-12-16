@@ -38,6 +38,16 @@
 		data.branches.find((b) => b.id === rentalCart.branchId) ?? data.branches[0] ?? null
 	);
 
+	let branchNameById = $derived(new Map(data.branches.map((b) => [b.id, b.name])));
+
+	let visiblePromos = $derived(
+		data.activePromos.filter((promo) => !promo.branchId || promo.branchId === activeBranch?.id)
+	);
+
+	let deliveryRegionsText = $derived(
+		data.cmsConfig.deliveryRegions.map((r) => r.label).join(' · ')
+	);
+
 	let whatsappUrl = $derived(
 		buildBranchWhatsAppUrl(
 			activeBranch,
@@ -62,74 +72,10 @@
 			: (data.categories.find((c) => c.slug === activeTab) ?? null)
 	);
 
-	const rentalSteps = [
-		{
-			num: '01',
-			title: 'Pilih Barang & Masukkan Keranjang',
-			desc: 'Telusuri 135+ unit di katalog, cek spesifikasi, pilih varian & jumlah, lalu masukkan satu atau beberapa barang sekaligus ke keranjang.'
-		},
-		{
-			num: '02',
-			title: 'Cek Estimasi Biaya di Keranjang',
-			desc: 'Atur tanggal mulai dan sampai pemakaian untuk langsung melihat rincian biaya per hari dan estimasi total sebelum lanjut checkout.'
-		},
-		{
-			num: '03',
-			title: 'Daftar / Masuk, Isi Alamat & Bayar',
-			desc: 'Saat lanjut ke pembayaran, daftar atau login akun pemesan, isi alamat delivery (atau ambil di kios), dan pilih metode pembayaran.'
-		},
-		{
-			num: '04',
-			title: 'Pantau Sewa & Pengembalian di Dashboard',
-			desc: 'Seluruh transaksi tercatat otomatis di Dashboard Pemesan — lengkap dengan status pembayaran, masa sewa aktif, dan pengajuan pengembalian barang.'
-		}
-	] as const;
-
-	const deliveryAreas = [
-		{
-			region: 'DKI Jakarta',
-			areas: 'Jakarta Pusat, Selatan, Barat, Timur, Utara & sekitarnya'
-		},
-		{
-			region: 'Jawa Barat',
-			areas: 'Bogor, Depok, Bekasi, Bandung, Cikarang, Karawang & kota sekitar'
-		},
-		{
-			region: 'Jawa Tengah',
-			areas: 'Semarang, Solo, Magelang, Purwokerto, Pekalongan & sekitarnya'
-		},
-		{
-			region: 'D.I. Yogyakarta',
-			areas: 'Kota Yogyakarta, Sleman, Bantul, Kulon Progo & Gunungkidul'
-		}
-	] as const;
-
-	const faqs = [
-		{
-			q: 'Bagaimana cara menghitung total biaya sebelum memesan?',
-			a: 'Tambahkan satu atau beberapa barang ke Keranjang Sewa, pilih varian dan jumlah unit, lalu atur tanggal mulai–selesai pemakaian. Sistem langsung menampilkan rincian tarif per hari dan estimasi total biaya sebelum Anda lanjut ke halaman Checkout.'
-		},
-		{
-			q: 'Wilayah mana saja yang dilayani untuk pengantaran (delivery)?',
-			a: 'Adasewa.id melayani pengiriman antar-jemput (delivery) ke wilayah DKI Jakarta, Jawa Barat, Jawa Tengah, dan D.I. Yogyakarta. Anda juga dapat memilih opsi ambil sendiri langsung di kios tanpa biaya pengiriman.'
-		},
-		{
-			q: 'Bagaimana alur pembayaran dan pengembalian barang?',
-			a: 'Saat lanjut ke Checkout, Anda cukup daftar atau masuk akun pemesan, mengisi alamat pengiriman, dan memilih metode pembayaran. Seluruh transaksi tercatat di Dashboard Pemesan (/akun) — termasuk tombol ajukan pengembalian barang (dijemput kurir atau antar ke kios) saat masa sewa selesai.'
-		},
-		{
-			q: 'Mengapa saat pemesanan diminta Nomor HP Darurat?',
-			a: 'Nomor HP darurat (keluarga/rekan/panitia pendamping) diperlukan sebagai kontak cadangan bila terjadi kendala teknis pengantaran, perubahan jadwal mendadak, serta sebagai standar keamanan penyewaan terutama untuk barang bernilai tinggi.'
-		},
-		{
-			q: 'Apakah perlengkapan event besar seperti Sound System, Genset, Panggung & Videotron termasuk pemasangan?',
-			a: 'Ya, untuk unit berskala event (Sound System besar, Panggung 6×10m, Videotron, Lighting Pro Set, Genset, dan Paket Streaming multi-kamera) tersedia layanan setup/instalasi dan dukungan teknisi sesuai paket yang disepakati.'
-		},
-		{
-			q: 'Bagaimana kebersihan untuk perlengkapan bayi, alat camping, dan toga wisuda?',
-			a: 'Seluruh perlengkapan bayi (stroller, car seat, bouncer, mainan anak), alat camping (tenda, sepatu hiking, carrier), dan toga wisuda S1/S2/S3 selalu dibersihkan, dicuci/disanitasi, dan dicek kelayakannya sebelum diserahkan ke penyewa berikutnya.'
-		}
-	] as const;
+	let rentalSteps = $derived(data.cmsConfig.rentalSteps);
+	let deliveryAreas = $derived(data.cmsConfig.deliveryRegions);
+	let rentalTerms = $derived(data.cmsConfig.rentalTerms);
+	let faqs = $derived(data.cmsConfig.faqs);
 </script>
 
 <svelte:head>
@@ -140,12 +86,14 @@
 <div class="bg-surface text-neutral-950 dark:bg-black dark:text-white">
 	<HeroSection
 		settings={data.settings}
+		branches={data.branches}
+		cmsConfig={data.cmsConfig}
 		totalItems={data.totalItems}
 		totalCategories={data.totalCategories}
 	/>
 
 	<!-- Promo & Voucher Diskon Aktif -->
-	{#if data.activePromos.length > 0}
+	{#if visiblePromos.length > 0}
 		<section
 			class="border-t border-neutral-200/80 bg-surface py-16 sm:py-20 dark:border-white/10 dark:bg-black"
 		>
@@ -170,17 +118,26 @@
 				</div>
 
 				<div class="mt-9 grid gap-5 md:grid-cols-3">
-					{#each data.activePromos.slice(0, 3) as promo (promo.id)}
+					{#each visiblePromos.slice(0, 3) as promo (promo.id)}
 						<div
 							class="flex flex-col justify-between rounded-[2rem] border border-neutral-200/90 bg-white p-6 shadow-sm transition hover:border-neutral-300 hover:shadow-md dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none dark:hover:border-white/35 dark:hover:bg-[#121216]"
 						>
 							<div>
-								<div class="flex items-center justify-between gap-2">
-									<span
-										class="inline-flex rounded-full bg-neutral-950 px-3.5 py-1 text-xs font-semibold text-white dark:bg-white dark:text-black"
-									>
-										{formatPromoBadge(promo)}
-									</span>
+								<div class="flex flex-wrap items-center justify-between gap-2">
+									<div class="flex flex-wrap items-center gap-1.5">
+										<span
+											class="inline-flex rounded-full bg-neutral-950 px-3.5 py-1 text-xs font-semibold text-white dark:bg-white dark:text-black"
+										>
+											{formatPromoBadge(promo)}
+										</span>
+										{#if promo.branchId && branchNameById.get(promo.branchId)}
+											<span
+												class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300"
+											>
+												{branchNameById.get(promo.branchId)}
+											</span>
+										{/if}
+									</div>
 									{#if promo.usageLimit !== null}
 										<span
 											class="rounded-full border border-neutral-200 bg-surface px-2.5 py-1 text-xs font-medium text-neutral-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-300"
@@ -409,7 +366,7 @@
 				<h2
 					class="mt-4 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl dark:text-white"
 				>
-					Cara sewa barang di Adasewa.id sangat mudah.
+					Cara sewa barang di {data.settings.companyName} sangat mudah.
 				</h2>
 				<p class="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-400">
 					Pahami detail barang dulu di website ini, lalu pesan dalam hitungan menit tanpa ribet.
@@ -457,12 +414,12 @@
 					<h2
 						class="mt-4 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl dark:text-white"
 					>
-						Cabang Penyewaan Resmi Adasewa.id
+						Cabang Penyewaan Resmi {data.settings.companyName}
 					</h2>
 					<p class="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
 						Setiap cabang memiliki stok, daftar tarif sewa, alamat kios, dan nomor WhatsApp CS
 						tersendiri. Pembayaran dilakukan melalui <strong class="text-neutral-950 dark:text-white"
-							>rekening pusat Adasewa.id</strong
+							>rekening pusat {data.settings.companyName}</strong
 						>.
 					</p>
 
@@ -524,7 +481,7 @@
 											href={buildBranchWhatsAppUrl(
 												branch,
 												data.settings,
-												`Halo ${branch.name} Adasewa.id, saya ingin menanyakan ketersediaan barang sewa.`
+												`Halo ${branch.name} ${data.settings.companyName}, saya ingin menanyakan ketersediaan barang sewa.`
 											)}
 											target="_blank"
 											rel="noopener noreferrer"
@@ -539,11 +496,11 @@
 					{/if}
 
 					<div class="mt-5 grid gap-3 sm:grid-cols-2">
-						{#each deliveryAreas as area (area.region)}
+						{#each deliveryAreas as area (area.value)}
 							<div
 								class="rounded-[1.25rem] border border-neutral-200 bg-surface px-4 py-3 dark:border-white/10 dark:bg-black/70"
 							>
-								<p class="text-sm font-semibold text-neutral-950 dark:text-white">{area.region}</p>
+								<p class="text-sm font-semibold text-neutral-950 dark:text-white">{area.label}</p>
 								<p class="mt-0.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
 									{area.areas}
 								</p>
@@ -567,56 +524,19 @@
 						</h2>
 
 						<ul class="mt-7 space-y-4 text-sm text-neutral-600 dark:text-neutral-300">
-							<li class="flex gap-3">
-								<span
-									class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white dark:bg-white dark:text-black"
-								>
-									✓
-								</span>
-								<span>
-									<strong class="text-neutral-950 dark:text-white">Siapkan data dasar:</strong> Nama
-									lengkap, Nomor HP/WA aktif, Nomor HP Darurat, tanggal mulai &amp; selesai
-									pemakaian, serta alamat kirim.
-								</span>
-							</li>
-							<li class="flex gap-3">
-								<span
-									class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white dark:bg-white dark:text-black"
-								>
-									✓
-								</span>
-								<span>
-									<strong class="text-neutral-950 dark:text-white">Cek fungsi bersama:</strong> Setiap
-									unit diuji nyala dan dicek kelengkapannya sebelum serah terima agar aman dipakai di
-									acara Anda.
-								</span>
-							</li>
-							<li class="flex gap-3">
-								<span
-									class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white dark:bg-white dark:text-black"
-								>
-									✓
-								</span>
-								<span>
-									<strong class="text-neutral-950 dark:text-white"
-										>Verifikasi unit bernilai tinggi:</strong
-									> Sewa gadget (iPhone, Laptop ROG, kamera, drone), kendaraan &amp; perangkat besar
-									mengikuti verifikasi identitas &amp; ketentuan DP.
-								</span>
-							</li>
-							<li class="flex gap-3">
-								<span
-									class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white dark:bg-white dark:text-black"
-								>
-									✓
-								</span>
-								<span>
-									<strong class="text-neutral-950 dark:text-white"
-										>Booking lebih awal disarankan:</strong
-									> Terutama untuk akhir pekan, musim wisuda, dan event skala besar agar stok pasti
-									terkunci.
-								</span>
-							</li>
+							{#each rentalTerms as term, idx (idx)}
+								<li class="flex gap-3">
+									<span
+										class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white dark:bg-white dark:text-black"
+									>
+										✓
+									</span>
+									<span>
+										<strong class="text-neutral-950 dark:text-white">{term.title}</strong>
+										{term.desc}
+									</span>
+								</li>
+							{/each}
 						</ul>
 					</div>
 
@@ -755,8 +675,9 @@
 						<p
 							class="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300"
 						>
-							Cek detail 135+ unit di katalog kami, atau langsung hubungi tim Adasewa.id untuk
-							konsultasi paket acara &amp; estimasi biaya delivery DKI–Jabar–Jateng–DIY.
+							Cek detail {data.totalItems}+ unit di katalog kami, atau langsung hubungi tim
+							{data.settings.companyName} untuk konsultasi paket acara &amp; estimasi biaya delivery
+							{deliveryRegionsText}.
 						</p>
 					</div>
 					<div class="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">

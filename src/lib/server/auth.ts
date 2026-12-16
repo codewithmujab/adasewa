@@ -8,7 +8,6 @@ import * as schema from '#lib/server/db/schema';
 export interface AuthEnv {
 	BETTER_AUTH_SECRET: string;
 	BETTER_AUTH_URL: string;
-	ALLOW_ADMIN_SIGNUP?: string;
 	REQUEST_ORIGIN?: string;
 }
 
@@ -78,6 +77,45 @@ export function createAuth(db: Database, env: AuthEnv) {
 			}
 		},
 		plugins: [sveltekitCookies(getRequestEvent)]
+	});
+}
+
+export function createAuthWithoutCookies(db: Database, env: AuthEnv) {
+	return betterAuth({
+		baseURL: env.BETTER_AUTH_URL,
+		secret: env.BETTER_AUTH_SECRET,
+		database: drizzleAdapter(db, {
+			provider: 'pg',
+			schema: {
+				user: schema.user,
+				session: schema.session,
+				account: schema.account,
+				verification: schema.verification
+			}
+		}),
+		emailAndPassword: {
+			enabled: true,
+			minPasswordLength: 8,
+			maxPasswordLength: 128,
+			autoSignIn: false,
+			disableSignUp: false
+		},
+		user: {
+			additionalFields: {
+				role: {
+					type: 'string',
+					required: false,
+					defaultValue: 'customer',
+					input: false
+				},
+				branchId: {
+					type: 'string',
+					required: false,
+					defaultValue: null,
+					input: false
+				}
+			}
+		}
 	});
 }
 

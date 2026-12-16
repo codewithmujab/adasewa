@@ -44,9 +44,40 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 
 	const input = validation.data;
 	const currentUser = locals.user!;
-	if (currentUser.role === 'branch_admin' && existing.branchId !== currentUser.branchId) {
+	if (
+		currentUser.role === 'branch_admin' &&
+		(!currentUser.branchId || existing.branchId !== currentUser.branchId)
+	) {
 		return apiError('Admin cabang hanya dapat mengubah promo milik cabangnya sendiri.', {
 			status: 403
+		});
+	}
+
+	const mergedType = input.discountType ?? existing.discountType;
+	const mergedValue = input.discountValue ?? existing.discountValue;
+	if (mergedType === 'percentage' && mergedValue > 90) {
+		return apiError('Diskon persentase maksimal 90%.', {
+			status: 422,
+			errors: { discountValue: ['Diskon persentase maksimal 90%.'] }
+		});
+	}
+
+	const mergedStartsAt =
+		input.startsAt !== undefined
+			? input.startsAt instanceof Date
+				? input.startsAt
+				: null
+			: existing.startsAt;
+	const mergedExpiresAt =
+		input.expiresAt !== undefined
+			? input.expiresAt instanceof Date
+				? input.expiresAt
+				: null
+			: existing.expiresAt;
+	if (mergedStartsAt && mergedExpiresAt && mergedExpiresAt < mergedStartsAt) {
+		return apiError('Tanggal berakhir tidak boleh lebih awal dari tanggal mulai.', {
+			status: 422,
+			errors: { expiresAt: ['Tanggal berakhir tidak boleh lebih awal dari tanggal mulai.'] }
 		});
 	}
 
@@ -74,7 +105,11 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 	if (input.description !== undefined) updatePayload.description = input.description;
 	if (input.discountType !== undefined) updatePayload.discountType = input.discountType;
 	if (input.discountValue !== undefined) updatePayload.discountValue = input.discountValue;
-	if (input.maxDiscountAmount !== undefined) updatePayload.maxDiscountAmount = input.maxDiscountAmount;
+	if (mergedType === 'fixed') {
+		updatePayload.maxDiscountAmount = null;
+	} else if (input.maxDiscountAmount !== undefined) {
+		updatePayload.maxDiscountAmount = input.maxDiscountAmount;
+	}
 	if (input.minOrderAmount !== undefined) updatePayload.minOrderAmount = input.minOrderAmount;
 	if (input.usageLimit !== undefined) updatePayload.usageLimit = input.usageLimit;
 	if (input.startsAt !== undefined) {
@@ -131,7 +166,10 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 	}
 
 	const currentUser = locals.user!;
-	if (currentUser.role === 'branch_admin' && existing.branchId !== currentUser.branchId) {
+	if (
+		currentUser.role === 'branch_admin' &&
+		(!currentUser.branchId || existing.branchId !== currentUser.branchId)
+	) {
 		return apiError('Admin cabang hanya dapat menghapus promo milik cabangnya sendiri.', {
 			status: 403
 		});

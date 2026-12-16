@@ -4,6 +4,7 @@
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import type { ApiResponse } from '#lib/types/api';
 	import { formatRupiah } from '#lib/utils/catalog';
+	import { resolvePointRules } from '#lib/utils/cms';
 	import {
 		buildCustomerWhatsAppUrl,
 		formatDateId,
@@ -47,10 +48,13 @@
 	let editOrderStatus = $state('pending_payment');
 	let editPaymentStatus = $state('unpaid');
 	let editPaymentProofNote = $state('');
+	let editDeliveryFee = $state(0);
+	let editDepositAmount = $state(0);
 	let editLateFee = $state(0);
 	let editPointsToAward = $state(0);
 	let editReturnCondition = $state<string>('');
 	let editReturnNotes = $state('');
+	let pointRules = $derived(resolvePointRules(data.settings));
 	let editItemReturns = $state<
 		Array<{
 			orderItemId: string;
@@ -210,11 +214,13 @@
 		editOrderStatus = order.orderStatus;
 		editPaymentStatus = order.paymentStatus;
 		editPaymentProofNote = order.paymentProofNote ?? '';
+		editDeliveryFee = order.deliveryFee;
+		editDepositAmount = order.depositAmount;
 		editLateFee = order.lateFee;
 		editReturnCondition = order.returnCondition ?? '';
 		editPointsToAward = order.pointsAwardedAt
 			? order.pointsEarned
-			: calculateEarnedPoints(order.subtotalAmount, order.returnCondition);
+			: calculateEarnedPoints(order.subtotalAmount, order.returnCondition, pointRules);
 		editReturnNotes = order.returnNotes ?? '';
 		editItemReturns = order.items.map((line) => ({
 			orderItemId: line.id,
@@ -233,7 +239,7 @@
 		editOrderStatus = 'returned';
 		editReturnCondition = 'good';
 		if (selectedOrder && !selectedOrder.pointsAwardedAt) {
-			editPointsToAward = calculateEarnedPoints(selectedOrder.subtotalAmount, 'good');
+			editPointsToAward = calculateEarnedPoints(selectedOrder.subtotalAmount, 'good', pointRules);
 		}
 		editItemReturns = editItemReturns.map((row) => ({
 			...row,
@@ -255,6 +261,8 @@
 					orderStatus: editOrderStatus,
 					paymentStatus: editPaymentStatus,
 					paymentProofNote: editPaymentProofNote.trim() || null,
+					deliveryFee: Math.max(0, Math.trunc(Number(editDeliveryFee) || 0)),
+					depositAmount: Math.max(0, Math.trunc(Number(editDepositAmount) || 0)),
 					lateFee: Math.max(0, Math.trunc(Number(editLateFee) || 0)),
 					pointsToAward: selectedOrder.pointsAwardedAt
 						? undefined
@@ -1011,6 +1019,42 @@
 						min="0"
 						step="5000"
 						bind:value={editLateFee}
+						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+					/>
+				</div>
+			</div>
+
+			<!-- Penyesuaian Ongkir Delivery & Uang Jaminan / Deposit -->
+			<div class="grid gap-4 sm:grid-cols-2">
+				<div>
+					<label
+						for="adm-delivery-fee"
+						class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+					>
+						Biaya Ongkir Delivery (Rp)
+					</label>
+					<input
+						id="adm-delivery-fee"
+						type="number"
+						min="0"
+						step="5000"
+						bind:value={editDeliveryFee}
+						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+					/>
+				</div>
+				<div>
+					<label
+						for="adm-deposit-amt"
+						class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+					>
+						Uang Jaminan / Deposit (Rp)
+					</label>
+					<input
+						id="adm-deposit-amt"
+						type="number"
+						min="0"
+						step="10000"
+						bind:value={editDepositAmount}
 						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 					/>
 				</div>

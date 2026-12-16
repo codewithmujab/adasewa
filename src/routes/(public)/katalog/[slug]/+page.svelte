@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import CategoryIcon from '#lib/components/public/CategoryIcon.svelte';
 	import RentalItemCard from '#lib/components/public/RentalItemCard.svelte';
@@ -8,7 +9,7 @@
 		formatRupiah,
 		resolveItemBranchPricing
 	} from '#lib/utils/catalog';
-	import { calculateDurationDays, getTodayIsoDate } from '#lib/utils/orders';
+	import { addDaysIsoDate, calculateDurationDays, getTodayIsoDate } from '#lib/utils/orders';
 	import type { PageData } from './$types';
 
 	interface Props {
@@ -25,13 +26,23 @@
 	let activePhotoUrl = $state<string | null>(null);
 	let addedFeedback = $state(false);
 
+	let lastItemId = '';
+
 	$effect(() => {
-		selectedVariant = data.item.variants[0] ?? '';
-		qty = 1;
-		startDate = rentalCart.startDate;
-		endDate = rentalCart.endDate;
-		activePhotoUrl = data.item.imageUrl;
-		addedFeedback = false;
+		const currentId = data.item.id;
+		if (currentId !== lastItemId) {
+			lastItemId = currentId;
+			selectedVariant = data.item.variants[0] ?? '';
+			qty = 1;
+			const cartStart = untrack(() => rentalCart.startDate);
+			const cartEnd = untrack(() => rentalCart.endDate);
+			const minDays = Math.max(1, data.item.minDurationDays);
+			const minEnd = addDaysIsoDate(cartStart, minDays - 1);
+			startDate = cartStart;
+			endDate = cartEnd < minEnd ? minEnd : cartEnd;
+			activePhotoUrl = data.item.imageUrl;
+			addedFeedback = false;
+		}
 	});
 
 	let paragraphs = $derived(
@@ -60,14 +71,24 @@
 
 	let branchPricing = $derived(resolveItemBranchPricing(data.item, activeBranch?.id));
 
+	let minDurationDays = $derived(Math.max(1, data.item.minDurationDays));
+	let minEndDate = $derived(addDaysIsoDate(startDate || today, minDurationDays - 1));
 	let estimatedDays = $derived(
-		Math.max(data.item.minDurationDays, calculateDurationDays(startDate, endDate))
+		Math.max(minDurationDays, calculateDurationDays(startDate, endDate))
 	);
 
 	let unitPrice = $derived(branchPricing.pricePerDay);
 	let effectiveStockQty = $derived(branchPricing.stockQty);
 	let isOutOfStock = $derived(!branchPricing.isAvailable || effectiveStockQty <= 0);
-	let estimatedTotal = $derived(unitPrice * qty * estimatedDays);
+	let safeQty = $derived.by(() => {
+		const num = Number(qty);
+		if (!Number.isFinite(num) || num < 1) return 1;
+		return Math.min(Math.max(1, effectiveStockQty), Math.trunc(num));
+	});
+	let estimatedTotal = $derived(unitPrice * safeQty * estimatedDays);
+	let deliveryRegionsText = $derived(
+		data.cmsConfig.deliveryRegions.map((r) => r.label).join(' · ')
+	);
 
 	let whatsappAskUrl = $derived.by(() => {
 		const lines = [
@@ -75,12 +96,15 @@
 			`- Barang: ${data.item.name}`
 		];
 		if (selectedVariant) lines.push(`- Varian: ${selectedVariant}`);
-		lines.push(`- Rencana jumlah: ${qty} unit (${estimatedDays} hari)`);
+		lines.push(`- Rencana jumlah: ${safeQty} unit (${estimatedDays} hari)`);
 		return buildBranchWhatsAppUrl(activeBranch, data.settings, lines.join('\n'));
 	});
 
 	function addCurrentToCart(openDrawer: boolean): void {
 		if (isOutOfStock) return;
+		const normalizedEnd = endDate < minEndDate ? minEndDate : endDate;
+		endDate = normalizedEnd;
+		qty = safeQty;
 		rentalCart.addItem(
 			{
 				itemId: data.item.id,
@@ -91,11 +115,12 @@
 				variant: selectedVariant || null,
 				pricePerDay: unitPrice,
 				unitLabel: data.item.unitLabel,
-				quantity: Math.min(qty, Math.max(1, effectiveStockQty)),
+				quantity: safeQty,
 				stockQty: effectiveStockQty,
+				minDurationDays,
 				requiresDeposit: data.item.requiresDeposit,
 				startDate,
-				endDate,
+				endDate: normalizedEnd,
 				branchStocks: data.item.branchStocks
 			},
 			openDrawer
@@ -192,7 +217,7 @@
 							Pengiriman
 						</p>
 						<p class="mt-1 text-xs font-bold text-neutral-950 dark:text-white">
-							{data.item.deliveryAvailable ? 'Delivery DKI–Jabar–Jateng–DIY' : 'Ambil di Kios'}
+							{data.item.deliveryAvailable ? `Delivery (${deliveryRegionsText})` : 'Ambil di Kios'}
 						</p>
 					</div>
 					<div
@@ -457,7 +482,8 @@
 									min={today}
 									bind:value={startDate}
 									onchange={() => {
-										if (endDate < startDate) endDate = startDate;
+										const reqEnd = addDaysIsoDate(startDate || today, minDurationDays - 1);
+										if (endDate < reqEnd) endDate = reqEnd;
 									}}
 									class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-semibold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 								/>
@@ -472,8 +498,11 @@
 								<input
 									id="rent-end"
 									type="date"
-									min={startDate || today}
+									min={minEndDate}
 									bind:value={endDate}
+									onchange={() => {
+										if (endDate < minEndDate) endDate = minEndDate;
+									}}
 									class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-semibold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 								/>
 							</div>
@@ -491,7 +520,7 @@
 							>
 								<button
 									type="button"
-									onclick={() => (qty = Math.max(1, qty - 1))}
+									onclick={() => (qty = Math.max(1, safeQty - 1))}
 									aria-label="Kurangi jumlah"
 									class="px-4 py-2 text-sm font-bold text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
 								>
@@ -503,11 +532,12 @@
 									min="1"
 									max={Math.max(1, effectiveStockQty)}
 									bind:value={qty}
+									onblur={() => (qty = safeQty)}
 									class="w-full bg-transparent text-center text-sm font-bold text-neutral-950 focus:outline-none dark:text-white"
 								/>
 								<button
 									type="button"
-									onclick={() => (qty = Math.min(Math.max(1, effectiveStockQty), qty + 1))}
+									onclick={() => (qty = Math.min(Math.max(1, effectiveStockQty), safeQty + 1))}
 									aria-label="Tambah jumlah"
 									class="px-4 py-2 text-sm font-bold text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
 								>
@@ -524,7 +554,7 @@
 								class="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400"
 							>
 								<span>
-									Estimasi ({qty} unit × {estimatedDays} {data.item.unitLabel})
+									Estimasi ({safeQty} unit × {estimatedDays} {data.item.unitLabel})
 								</span>
 								<span>{formatRupiah(unitPrice)} / {data.item.unitLabel}</span>
 							</div>

@@ -1,3 +1,12 @@
+import {
+	DEFAULT_DELIVERY_REGIONS,
+	DEFAULT_INFO_SOURCES,
+	DEFAULT_POINT_RULES,
+	DEFAULT_POPULAR_SEARCHES,
+	getDefaultFaqs,
+	getDefaultRentalSteps,
+	getDefaultRentalTerms
+} from '#lib/utils/cms';
 import { eq } from 'drizzle-orm';
 import type { Database } from '#lib/server/db';
 import { companySettings, type CompanySettings } from '#lib/server/db/schema';
@@ -42,6 +51,15 @@ export function getFallbackCompanySettings(): CompanySettings {
 				paymentNote:
 					'Lampirkan foto atau screenshot bukti pembayaran di WhatsApp agar admin dapat segera mengecek dan memverifikasi pesanan Anda.'
 			}
+		},
+		cmsConfig: {
+			faqs: getDefaultFaqs('Adasewa.id'),
+			rentalSteps: getDefaultRentalSteps('Adasewa.id'),
+			deliveryRegions: DEFAULT_DELIVERY_REGIONS,
+			rentalTerms: getDefaultRentalTerms(),
+			popularSearches: DEFAULT_POPULAR_SEARCHES,
+			infoSources: DEFAULT_INFO_SOURCES,
+			pointRules: DEFAULT_POINT_RULES
 		},
 		metaTitle: 'Adasewa.id — Pusat Sewa Barang Terlengkap | Delivery DKI, Jabar, Jateng & DIY',
 		metaDescription:

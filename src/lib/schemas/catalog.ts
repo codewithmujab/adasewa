@@ -1,9 +1,68 @@
 import { z } from 'zod';
 import { SLUG_REGEX, mediaUrlSchema, slugify, uuidSchema } from '#lib/schemas/common';
+import { portfolioMediaItemSchema } from '#lib/schemas/portfolio';
 
 export { slugify };
 
 export const rentalItemIdParamSchema = uuidSchema;
+export const categoryIdParamSchema = uuidSchema;
+
+export const ALLOWED_CATEGORY_ACCENTS = [
+	'indigo',
+	'emerald',
+	'amber',
+	'sky',
+	'rose',
+	'violet',
+	'teal',
+	'orange',
+	'lime',
+	'slate'
+] as const;
+
+export const createCategorySchema = z.object({
+	name: z
+		.string()
+		.trim()
+		.min(2, 'Nama kategori minimal 2 karakter.')
+		.max(120, 'Nama kategori maksimal 120 karakter.'),
+	slug: z
+		.string()
+		.trim()
+		.min(2, 'Slug minimal 2 karakter.')
+		.max(140, 'Slug maksimal 140 karakter.')
+		.regex(SLUG_REGEX, 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).')
+		.optional(),
+	description: z
+		.string()
+		.trim()
+		.min(6, 'Deskripsi kategori minimal 6 karakter.')
+		.max(1000, 'Deskripsi kategori maksimal 1000 karakter.'),
+	icon: z.string().trim().min(1).max(48).default('box'),
+	accent: z.enum(ALLOWED_CATEGORY_ACCENTS).default('slate'),
+	sortOrder: z.number().int().min(0).max(9999).default(0),
+	isPublished: z.boolean().default(true)
+});
+
+export const updateCategorySchema = z
+	.object({
+		name: z.string().trim().min(2).max(120).optional(),
+		slug: z
+			.string()
+			.trim()
+			.min(2)
+			.max(140)
+			.regex(SLUG_REGEX, 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).')
+			.optional(),
+		description: z.string().trim().min(6).max(1000).optional(),
+		icon: z.string().trim().min(1).max(48).optional(),
+		accent: z.enum(ALLOWED_CATEGORY_ACCENTS).optional(),
+		sortOrder: z.number().int().min(0).max(9999).optional(),
+		isPublished: z.boolean().optional()
+	})
+	.refine((data) => Object.values(data).some((val) => val !== undefined), {
+		message: 'Minimal satu field harus dikirim untuk memperbarui kategori.'
+	});
 
 export const rentalItemSpecSchema = z.object({
 	label: z.string().trim().min(1, 'Label spesifikasi wajib diisi.').max(80),
@@ -65,6 +124,7 @@ export const createRentalItemSchema = z.object({
 	pickupAvailable: z.boolean().default(true),
 	imageKey: z.string().trim().max(512).nullable().optional(),
 	imageUrl: mediaUrlSchema.nullable().optional(),
+	gallery: z.array(portfolioMediaItemSchema).max(12, 'Galeri maksimal 12 gambar.').default([]),
 	isFeatured: z.boolean().default(false),
 	isPublished: z.boolean().default(true),
 	sortOrder: z.number().int().min(0).max(9999).default(0)
@@ -95,6 +155,7 @@ export const updateRentalItemSchema = z
 		pickupAvailable: z.boolean().optional(),
 		imageKey: z.string().trim().max(512).nullable().optional(),
 		imageUrl: mediaUrlSchema.nullable().optional(),
+		gallery: z.array(portfolioMediaItemSchema).max(12, 'Galeri maksimal 12 gambar.').optional(),
 		isFeatured: z.boolean().optional(),
 		isPublished: z.boolean().optional(),
 		sortOrder: z.number().int().min(0).max(9999).optional()

@@ -1,30 +1,38 @@
 <script lang="ts">
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
-	import type { CompanySettings } from '#lib/server/db/schema';
+	import type { Branch, CompanySettings } from '#lib/server/db/schema';
 	import { buildWhatsAppUrl } from '#lib/utils/catalog';
+	import { resolveCmsConfig, type ResolvedCmsConfig } from '#lib/utils/cms';
+
+	interface FooterCategory {
+		id: string;
+		name: string;
+		slug: string;
+	}
 
 	interface Props {
 		settings: CompanySettings;
+		branches?: Branch[];
+		categories?: FooterCategory[];
+		cmsConfig?: ResolvedCmsConfig;
 	}
 
-	let { settings }: Props = $props();
+	let { settings, branches = [], categories = [], cmsConfig }: Props = $props();
 
 	const currentYear = new Date().getFullYear();
 
-	const quickCategories = [
-		{ slug: 'proyektor-display', label: 'Proyektor & TV LED' },
-		{ slug: 'audio-sound-system', label: 'Sound System & HT' },
-		{ slug: 'kamera-streaming-booth', label: 'Kamera & Streaming' },
-		{ slug: 'gadget-laptop-gaming', label: 'iPhone, Laptop ROG & PS5' },
-		{ slug: 'event-lighting-panggung', label: 'Lighting, Panggung & Genset' },
-		{ slug: 'kendaraan-transportasi', label: 'Hiace, Mobil & Motor' }
-	] as const;
-
+	let resolvedCms = $derived(cmsConfig ?? resolveCmsConfig(settings));
 	let whatsappUrl = $derived(
 		buildWhatsAppUrl(
 			settings,
-			'Halo Adasewa.id, saya ingin menanyakan ketersediaan dan informasi penyewaan barang.'
+			`Halo ${settings.companyName}, saya ingin menanyakan ketersediaan dan informasi penyewaan barang.`
 		)
+	);
+
+	let branchSummaryText = $derived(
+		branches.length > 0
+			? branches.map((b) => b.name).join(' · ')
+			: settings.address || settings.companyName
 	);
 
 	let socialEntries = $derived.by(() => {
@@ -33,6 +41,9 @@
 		if (links.instagram) entries.push({ label: 'Instagram', href: links.instagram });
 		if (links.tiktok) entries.push({ label: 'TikTok', href: links.tiktok });
 		if (links.youtube) entries.push({ label: 'YouTube', href: links.youtube });
+		if (links.linkedin) entries.push({ label: 'LinkedIn', href: links.linkedin });
+		if (links.x) entries.push({ label: 'X', href: links.x });
+		if (links.github) entries.push({ label: 'GitHub', href: links.github });
 		if (links.whatsapp) entries.push({ label: 'WhatsApp', href: whatsappUrl });
 		return entries;
 	});
@@ -60,11 +71,11 @@
 					{settings.tagline}
 				</p>
 				<div class="mt-5 flex flex-wrap gap-1.5">
-					{#each ['DKI Jakarta', 'Jawa Barat', 'Jawa Tengah', 'D.I. Yogyakarta'] as area (area)}
+					{#each resolvedCms.deliveryRegions as region (region.value)}
 						<span
 							class="rounded-full border border-neutral-200 bg-surface px-3 py-1 text-xs font-medium text-neutral-700 dark:border-white/15 dark:bg-white/[0.06] dark:text-neutral-200"
 						>
-							{area}
+							{region.label}
 						</span>
 					{/each}
 				</div>
@@ -75,16 +86,24 @@
 					Kategori Populer
 				</h3>
 				<ul class="mt-4 space-y-2.5 text-sm text-neutral-600 dark:text-neutral-400">
-					{#each quickCategories as cat (cat.slug)}
+					{#if categories.length > 0}
+						{#each categories as cat (cat.id)}
+							<li>
+								<a
+									href={`/katalog?kategori=${cat.slug}`}
+									class="transition hover:text-neutral-950 dark:hover:text-white"
+								>
+									{cat.name}
+								</a>
+							</li>
+						{/each}
+					{:else}
 						<li>
-							<a
-								href={`/katalog?kategori=${cat.slug}`}
-								class="transition hover:text-neutral-950 dark:hover:text-white"
-							>
-								{cat.label}
+							<a href="/katalog" class="transition hover:text-neutral-950 dark:hover:text-white">
+								Lihat Semua Katalog
 							</a>
 						</li>
-					{/each}
+					{/if}
 				</ul>
 			</div>
 
@@ -99,6 +118,16 @@
 						</a>
 					</li>
 					<li>
+						<a href="/services" class="transition hover:text-neutral-950 dark:hover:text-white">
+							Paket Layanan
+						</a>
+					</li>
+					<li>
+						<a href="/portfolios" class="transition hover:text-neutral-950 dark:hover:text-white">
+							Dokumentasi Acara
+						</a>
+					</li>
+					<li>
 						<a href="/keranjang" class="transition hover:text-neutral-950 dark:hover:text-white">
 							Keranjang Sewa
 						</a>
@@ -106,11 +135,6 @@
 					<li>
 						<a href="/akun" class="transition hover:text-neutral-950 dark:hover:text-white">
 							Dashboard Pemesan
-						</a>
-					</li>
-					<li>
-						<a href="/#cara-sewa" class="transition hover:text-neutral-950 dark:hover:text-white">
-							Cara Sewa
 						</a>
 					</li>
 					<li>
@@ -170,7 +194,7 @@
 		>
 			<p>&copy; {currentYear} {settings.companyName}. Pusat Sewa Barang Terlengkap.</p>
 			<div class="flex items-center gap-3">
-				<p class="text-neutral-500">Cabang Bogor &amp; Cabang Depok</p>
+				<p class="text-neutral-500">{branchSummaryText}</p>
 				<ThemeToggle variant="pill" />
 			</div>
 		</div>

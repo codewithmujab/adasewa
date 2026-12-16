@@ -43,6 +43,13 @@
       "when": 1795514242190,
       "tag": "0005_lame_magneto",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797412752157,
+      "tag": "0006_luxuriant_bloodscream",
+      "breakpoints": true
     }
   ]
 }

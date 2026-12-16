@@ -36,36 +36,28 @@ export const PAYMENT_METHODS = [
 		label: 'Transfer Bank (Konfirmasi via WhatsApp)',
 		subtitle: 'Transfer ke rekening resmi lalu lampirkan bukti bayar di WhatsApp Admin',
 		deliveryAllowed: true,
-		pickupAllowed: true,
-		instruction:
-			'Transfer sesuai total tagihan ke rekening resmi Adasewa.id (BCA 8820-1234-56 a.n. Adasewa Indonesia), lalu kirim pesan & lampirkan bukti transfer di WhatsApp Admin untuk verifikasi.'
+		pickupAllowed: true
 	},
 	{
 		id: 'qris',
 		label: 'QRIS (Scan & Konfirmasi via WhatsApp)',
 		subtitle: 'Scan kode QRIS dari semua Bank & E-Wallet lalu lampirkan bukti bayar di WhatsApp',
 		deliveryAllowed: true,
-		pickupAllowed: true,
-		instruction:
-			'Scan kode QRIS resmi sesuai nominal tagihan menggunakan aplikasi Mobile Banking atau E-Wallet Anda, lalu kirim pesan & lampirkan bukti bayar di WhatsApp Admin untuk verifikasi.'
+		pickupAllowed: true
 	},
 	{
 		id: 'ewallet',
 		label: 'E-Wallet (GoPay / OVO / DANA / ShopeePay)',
 		subtitle: 'Transfer dompet digital lalu lampirkan bukti transfer di WhatsApp Admin',
 		deliveryAllowed: true,
-		pickupAllowed: true,
-		instruction:
-			'Kirim pembayaran via E-Wallet ke nomor resmi Adasewa.id (0857-7713-9748 a.n. Adasewa.id) dengan mencantumkan Kode Pesanan, lalu lampirkan bukti transfer di WhatsApp Admin.'
+		pickupAllowed: true
 	},
 	{
 		id: 'cod_kios',
 		label: 'Bayar Langsung di Kios',
 		subtitle: 'Khusus Ambil Langsung di Kios · Konfirmasi jadwal ambil via WhatsApp',
 		deliveryAllowed: false,
-		pickupAllowed: true,
-		instruction:
-			'Konfirmasi pesanan Anda melalui WhatsApp Admin, lalu tunjukkan Kode Pesanan saat datang mengambil barang di kios untuk pembayaran tunai / QRIS di tempat.'
+		pickupAllowed: true
 	}
 ] as const;
 
@@ -418,6 +410,26 @@ export function getDeliveryFee(
 	if (deliveryMethod === 'pickup') return 0;
 	const found = DELIVERY_REGIONS.find((r) => r.value === region);
 	return found ? found.fee : 75000;
+}
+
+export function isValidIsoCalendarDate(value: string): boolean {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+	const parts = value.split('-').map(Number);
+	const y = parts[0];
+	const m = parts[1];
+	const d = parts[2];
+	if (!y || !m || !d) return false;
+	const dt = new Date(Date.UTC(y, m - 1, d));
+	return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export function getTodayWibIsoDate(): string {
+	// Gunakan zona waktu Asia/Jakarta (WIB, UTC+7) agar validasi tanggal di Cloudflare Workers (UTC) konsisten dengan user Indonesia
+	const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+	const y = nowWib.getUTCFullYear();
+	const m = String(nowWib.getUTCMonth() + 1).padStart(2, '0');
+	const d = String(nowWib.getUTCDate()).padStart(2, '0');
+	return `${y}-${m}-${d}`;
 }
 
 export function getTodayIsoDate(): string {

@@ -5,6 +5,15 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/neon-http';
 import { ADASEWA_CATEGORIES, ADASEWA_ITEMS } from '../src/lib/data/adasewa-catalog-seed.ts';
+import {
+	DEFAULT_DELIVERY_REGIONS,
+	DEFAULT_INFO_SOURCES,
+	DEFAULT_POINT_RULES,
+	DEFAULT_POPULAR_SEARCHES,
+	getDefaultFaqs,
+	getDefaultRentalSteps,
+	getDefaultRentalTerms
+} from '../src/lib/utils/cms.ts';
 import * as schema from '../src/lib/server/db/schema.ts';
 
 const ADASEWA_GOOGLE_FORM_URL =
@@ -53,7 +62,27 @@ async function seed(): Promise<void> {
 			socialLinks: {
 				instagram: 'https://www.instagram.com/adasewa.id/',
 				whatsapp: 'https://wa.me/6285777139748',
-				bookingForm: ADASEWA_GOOGLE_FORM_URL
+				bookingForm: ADASEWA_GOOGLE_FORM_URL,
+				manualPayment: {
+					bankName: 'BCA',
+					bankAccountNumber: '8820-1234-56',
+					bankAccountHolder: 'Adasewa Indonesia',
+					ewalletProvider: 'GoPay / OVO / DANA / ShopeePay',
+					ewalletNumber: '0857-7713-9748',
+					ewalletHolder: 'Adasewa.id',
+					qrisMerchantName: 'Adasewa Indonesia',
+					paymentNote:
+						'Lampirkan foto atau screenshot bukti pembayaran di WhatsApp agar admin dapat segera mengecek dan memverifikasi pesanan Anda.'
+				}
+			},
+			cmsConfig: {
+				faqs: getDefaultFaqs('Adasewa.id'),
+				rentalSteps: getDefaultRentalSteps('Adasewa.id'),
+				deliveryRegions: DEFAULT_DELIVERY_REGIONS,
+				rentalTerms: getDefaultRentalTerms(),
+				popularSearches: DEFAULT_POPULAR_SEARCHES,
+				infoSources: DEFAULT_INFO_SOURCES,
+				pointRules: DEFAULT_POINT_RULES
 			},
 			metaTitle: 'Adasewa.id — Pusat Sewa Barang Terlengkap | Delivery DKI, Jabar, Jateng & DIY',
 			metaDescription:
@@ -461,6 +490,16 @@ async function seed(): Promise<void> {
 			: [])
 	];
 
+	const seedStaffPassword =
+		process.env.SEED_ADMIN_PASSWORD?.trim() ||
+		(process.env.NODE_ENV === 'production' ? '' : 'Admin1234!');
+
+	if (!seedStaffPassword || seedStaffPassword.length < 8) {
+		throw new Error(
+			'SEED_ADMIN_PASSWORD (minimal 8 karakter) wajib diatur di environment saat seeding di production.'
+		);
+	}
+
 	for (const staff of staffAccounts) {
 		const [exists] = await db
 			.select({ id: schema.user.id })
@@ -473,7 +512,7 @@ async function seed(): Promise<void> {
 				body: {
 					name: staff.name,
 					email: staff.email,
-					password: 'Admin1234!'
+					password: seedStaffPassword
 				}
 			});
 			await db

@@ -1,4 +1,4 @@
-import { apiError, apiSuccess, requireAdmin } from '#lib/server/api/response';
+import { apiError, apiSuccess, requireSuperAdmin } from '#lib/server/api/response';
 import { getMediaBucket, getMediaFromR2, isValidMediaKey } from '#lib/server/storage/r2';
 import type { RequestHandler } from './$types';
 
@@ -30,10 +30,11 @@ export const GET: RequestHandler = async ({ params, request, platform }) => {
 		});
 	}
 
-	const body = await object.arrayBuffer();
 	const headers = new Headers();
 	headers.set('Content-Type', object.httpMetadata?.contentType ?? 'application/octet-stream');
-	headers.set('Content-Length', String(body.byteLength));
+	if (typeof object.size === 'number' && object.size >= 0) {
+		headers.set('Content-Length', String(object.size));
+	}
 	headers.set(
 		'Cache-Control',
 		object.httpMetadata?.cacheControl ?? 'public, max-age=31536000, immutable'
@@ -43,16 +44,20 @@ export const GET: RequestHandler = async ({ params, request, platform }) => {
 		headers.set('ETag', etag);
 	}
 
-	return new Response(body, {
+	const responseBody = object.body
+		? (object.body as unknown as BodyInit)
+		: await object.arrayBuffer();
+
+	return new Response(responseBody, {
 		status: 200,
 		headers
 	});
 };
 
 export const DELETE: RequestHandler = async ({ params, locals, platform }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk menghapus media.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat menghapus media.'
 	);
 	if (unauthorized) {
 		return unauthorized;

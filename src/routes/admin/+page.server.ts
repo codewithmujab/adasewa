@@ -13,6 +13,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const currentUser = locals.user!;
 	const isSuperAdmin = currentUser.role === 'admin';
 	const scopedBranchId = !isSuperAdmin ? (currentUser.branchId ?? null) : null;
+	// Fail-closed: branch_admin tanpa branchId tidak boleh membaca data seluruh cabang
+	const blockedWithoutBranch = !isSuperAdmin && !scopedBranchId;
 
 	const orderBranchCond = scopedBranchId ? eq(rentalOrders.branchId, scopedBranchId) : undefined;
 
@@ -32,55 +34,65 @@ export const load: PageServerLoad = async ({ locals }) => {
 		allBranches,
 		ordersByBranchRows
 	] = await Promise.all([
-		orderBranchCond
-			? locals.db.select({ total: count() }).from(rentalOrders).where(orderBranchCond)
-			: locals.db.select({ total: count() }).from(rentalOrders),
-		locals.db
-			.select({ total: count() })
-			.from(rentalOrders)
-			.where(
-				orderBranchCond
-					? and(
-							orderBranchCond,
-							ne(rentalOrders.orderStatus, 'cancelled'),
-							inArray(rentalOrders.paymentStatus, ['unpaid', 'waiting_verification', 'failed'])
-						)
-					: and(
-							ne(rentalOrders.orderStatus, 'cancelled'),
-							inArray(rentalOrders.paymentStatus, ['unpaid', 'waiting_verification', 'failed'])
-						)
-			),
-		locals.db
-			.select({ total: count() })
-			.from(rentalOrders)
-			.where(
-				orderBranchCond
-					? and(
-							orderBranchCond,
-							ne(rentalOrders.orderStatus, 'cancelled'),
-							eq(rentalOrders.paymentStatus, 'waiting_verification')
-						)
-					: and(
-							ne(rentalOrders.orderStatus, 'cancelled'),
-							eq(rentalOrders.paymentStatus, 'waiting_verification')
-						)
-			),
-		locals.db
-			.select({ total: count() })
-			.from(rentalOrders)
-			.where(
-				orderBranchCond
-					? and(orderBranchCond, inArray(rentalOrders.orderStatus, ['confirmed', 'active_rental']))
-					: inArray(rentalOrders.orderStatus, ['confirmed', 'active_rental'])
-			),
-		locals.db
-			.select({ total: count() })
-			.from(rentalOrders)
-			.where(
-				orderBranchCond
-					? and(orderBranchCond, eq(rentalOrders.orderStatus, 'return_requested'))
-					: eq(rentalOrders.orderStatus, 'return_requested')
-			),
+		blockedWithoutBranch
+			? Promise.resolve([{ total: 0 }])
+			: orderBranchCond
+				? locals.db.select({ total: count() }).from(rentalOrders).where(orderBranchCond)
+				: locals.db.select({ total: count() }).from(rentalOrders),
+		blockedWithoutBranch
+			? Promise.resolve([{ total: 0 }])
+			: locals.db
+					.select({ total: count() })
+					.from(rentalOrders)
+					.where(
+						orderBranchCond
+							? and(
+									orderBranchCond,
+									ne(rentalOrders.orderStatus, 'cancelled'),
+									inArray(rentalOrders.paymentStatus, ['unpaid', 'waiting_verification', 'failed'])
+								)
+							: and(
+									ne(rentalOrders.orderStatus, 'cancelled'),
+									inArray(rentalOrders.paymentStatus, ['unpaid', 'waiting_verification', 'failed'])
+								)
+					),
+		blockedWithoutBranch
+			? Promise.resolve([{ total: 0 }])
+			: locals.db
+					.select({ total: count() })
+					.from(rentalOrders)
+					.where(
+						orderBranchCond
+							? and(
+									orderBranchCond,
+									ne(rentalOrders.orderStatus, 'cancelled'),
+									eq(rentalOrders.paymentStatus, 'waiting_verification')
+								)
+							: and(
+									ne(rentalOrders.orderStatus, 'cancelled'),
+									eq(rentalOrders.paymentStatus, 'waiting_verification')
+								)
+					),
+		blockedWithoutBranch
+			? Promise.resolve([{ total: 0 }])
+			: locals.db
+					.select({ total: count() })
+					.from(rentalOrders)
+					.where(
+						orderBranchCond
+							? and(orderBranchCond, inArray(rentalOrders.orderStatus, ['confirmed', 'active_rental']))
+							: inArray(rentalOrders.orderStatus, ['confirmed', 'active_rental'])
+					),
+		blockedWithoutBranch
+			? Promise.resolve([{ total: 0 }])
+			: locals.db
+					.select({ total: count() })
+					.from(rentalOrders)
+					.where(
+						orderBranchCond
+							? and(orderBranchCond, eq(rentalOrders.orderStatus, 'return_requested'))
+							: eq(rentalOrders.orderStatus, 'return_requested')
+					),
 		locals.db.select({ total: count() }).from(rentalItems),
 		locals.db
 			.select({ total: count() })
@@ -89,14 +101,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 		locals.db.select({ total: count() }).from(rentalCategories),
 		locals.db.select({ total: count() }).from(services),
 		locals.db.select({ total: count() }).from(portfolios),
-		orderBranchCond
-			? locals.db
-					.select()
-					.from(rentalOrders)
-					.where(orderBranchCond)
-					.orderBy(desc(rentalOrders.createdAt))
-					.limit(6)
-			: locals.db.select().from(rentalOrders).orderBy(desc(rentalOrders.createdAt)).limit(6),
+		blockedWithoutBranch
+			? Promise.resolve([])
+			: orderBranchCond
+				? locals.db
+						.select()
+						.from(rentalOrders)
+						.where(orderBranchCond)
+						.orderBy(desc(rentalOrders.createdAt))
+						.limit(6)
+				: locals.db.select().from(rentalOrders).orderBy(desc(rentalOrders.createdAt)).limit(6),
 		locals.db.select().from(rentalItems).orderBy(desc(rentalItems.updatedAt)).limit(6),
 		isSuperAdmin
 			? locals.db.select().from(branches).orderBy(asc(branches.sortOrder), asc(branches.name))
@@ -106,9 +120,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 					.select({
 						branchId: rentalOrders.branchId,
 						orderCount: sql<number>`count(*)::int`,
-						totalRevenue: sql<number>`coalesce(sum(${rentalOrders.totalAmount}), 0)::int`
+						totalRevenue: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.paymentStatus} = 'paid' THEN ${rentalOrders.totalAmount} ELSE 0 END), 0)::int`
 					})
 					.from(rentalOrders)
+					.where(ne(rentalOrders.orderStatus, 'cancelled'))
 					.groupBy(rentalOrders.branchId)
 			: Promise.resolve([])
 	]);

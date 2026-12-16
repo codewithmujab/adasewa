@@ -4,15 +4,16 @@ import {
 	apiSuccess,
 	formatZodErrors,
 	getPgErrorCode,
+	isStaffRole,
 	parseJsonBody,
-	requireAdmin
+	requireSuperAdmin
 } from '#lib/server/api/response';
 import {
 	rentalCategories,
 	rentalItems,
 	type NewRentalItem
 } from '#lib/server/db/schema';
-import { deleteR2ObjectSafely } from '#lib/server/storage/r2';
+import { deleteR2ObjectsSafely } from '#lib/server/storage/r2';
 import {
 	rentalItemIdParamSchema,
 	slugify,
@@ -36,7 +37,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 		.where(eq(rentalItems.id, id))
 		.limit(1);
 
-	const isAdmin = Boolean(locals.user && locals.session);
+	const isAdmin = Boolean(locals.user && locals.session && isStaffRole(locals.user.role));
 
 	if (!item || (!item.isPublished && !isAdmin)) {
 		return apiError('Barang katalog tidak ditemukan.', { status: 404 });
@@ -53,9 +54,9 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 };
 
 export const PATCH: RequestHandler = async ({ params, request, locals, platform }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk mengubah barang katalog.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat mengubah barang master katalog.'
 	);
 	if (unauthorized) return unauthorized;
 
@@ -149,6 +150,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals, platform 
 	if (input.pickupAvailable !== undefined) updatePayload.pickupAvailable = input.pickupAvailable;
 	if (input.imageKey !== undefined) updatePayload.imageKey = input.imageKey;
 	if (input.imageUrl !== undefined) updatePayload.imageUrl = input.imageUrl;
+	if (input.gallery !== undefined) updatePayload.gallery = input.gallery;
 	if (input.isFeatured !== undefined) updatePayload.isFeatured = input.isFeatured;
 	if (input.isPublished !== undefined) updatePayload.isPublished = input.isPublished;
 	if (input.sortOrder !== undefined) updatePayload.sortOrder = input.sortOrder;
@@ -164,12 +166,24 @@ export const PATCH: RequestHandler = async ({ params, request, locals, platform 
 			return apiError('Barang katalog tidak ditemukan.', { status: 404 });
 		}
 
+		const obsoleteKeys: string[] = [];
 		if (
 			input.imageKey !== undefined &&
 			existing.imageKey &&
 			existing.imageKey !== input.imageKey
 		) {
-			await deleteR2ObjectSafely(platform, existing.imageKey);
+			obsoleteKeys.push(existing.imageKey);
+		}
+		if (input.gallery !== undefined) {
+			const nextGalleryKeys = new Set(input.gallery.map((g) => g.imageKey));
+			for (const oldMedia of existing.gallery) {
+				if (oldMedia.imageKey && !nextGalleryKeys.has(oldMedia.imageKey)) {
+					obsoleteKeys.push(oldMedia.imageKey);
+				}
+			}
+		}
+		if (obsoleteKeys.length > 0) {
+			await deleteR2ObjectsSafely(platform, obsoleteKeys);
 		}
 
 		return apiSuccess(updated, {
@@ -187,9 +201,9 @@ export const PATCH: RequestHandler = async ({ params, request, locals, platform 
 };
 
 export const DELETE: RequestHandler = async ({ params, locals, platform }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk menghapus barang katalog.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat menghapus barang master katalog.'
 	);
 	if (unauthorized) return unauthorized;
 
@@ -209,16 +223,18 @@ export const DELETE: RequestHandler = async ({ params, locals, platform }) => {
 			.where(eq(rentalItems.id, id))
 			.returning({
 				id: rentalItems.id,
-				imageKey: rentalItems.imageKey
+				imageKey: rentalItems.imageKey,
+				gallery: rentalItems.gallery
 			});
 
 		if (!deleted) {
 			return apiError('Barang katalog tidak ditemukan.', { status: 404 });
 		}
 
-		if (deleted.imageKey) {
-			await deleteR2ObjectSafely(platform, deleted.imageKey);
-		}
+		await deleteR2ObjectsSafely(platform, [
+			deleted.imageKey,
+			...deleted.gallery.map((g) => g.imageKey)
+		]);
 
 		return apiSuccess(
 			{ id: deleted.id },

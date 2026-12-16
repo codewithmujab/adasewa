@@ -6,8 +6,6 @@
 	import type { ApiResponse } from '#lib/types/api';
 	import { formatRupiah } from '#lib/utils/catalog';
 	import {
-		DELIVERY_REGIONS,
-		INFO_SOURCES,
 		PAYMENT_METHODS,
 		buildOrderPaymentWhatsAppUrl,
 		formatDateId,
@@ -19,7 +17,6 @@
 		type PaymentMethodId
 	} from '#lib/utils/orders';
 	import {
-		POINT_VALUE_IDR,
 		calculateEarnedPoints,
 		calculateMaxRedeemablePoints,
 		calculatePointDiscountIdr
@@ -52,8 +49,11 @@
 	let customerPhone = $state('');
 	let emergencyPhone = $state('');
 	let deliveryMethod = $state<'delivery' | 'pickup'>('delivery');
-	let deliveryRegion = $state<string>('DKI Jakarta');
+	let deliveryRegion = $state<string>('');
 	let deliveryAddress = $state('');
+	let deliveryRegions = $derived(data.cmsConfig.deliveryRegions);
+	let infoSources = $derived(data.cmsConfig.infoSources);
+	let pointRules = $derived(data.cmsConfig.pointRules);
 	interface AppliedPromoInfo {
 		id: string;
 		code: string;
@@ -88,7 +88,7 @@
 	let promoError = $state<string | null>(null);
 	let usePoints = $state(false);
 	let pointsToRedeem = $state(0);
-	let infoSource = $state('Instagram');
+	let infoSource = $state('');
 	let notes = $state('');
 
 	let submitting = $state(false);
@@ -109,17 +109,44 @@
 	}
 
 	$effect(() => {
+		const validRegions = deliveryRegions;
+		const validSources = infoSources;
+
+		if (!deliveryRegion && validRegions[0]) {
+			deliveryRegion = validRegions[0].value;
+		}
+		if (!infoSource && validSources[0]) {
+			infoSource = validSources[0];
+		}
+
 		if (data.currentUser) {
 			if (!customerName) customerName = data.currentUser.name;
+			if (!customerPhone && data.currentUser.phone) {
+				customerPhone = data.currentUser.phone;
+			}
+			if (!emergencyPhone && data.currentUser.emergencyPhone) {
+				emergencyPhone = data.currentUser.emergencyPhone;
+			}
+			if (
+				data.currentUser.deliveryRegion &&
+				validRegions.some((r) => r.value === data.currentUser?.deliveryRegion)
+			) {
+				deliveryRegion = data.currentUser.deliveryRegion;
+			}
+			if (!deliveryAddress && data.currentUser.deliveryAddress) {
+				deliveryAddress = data.currentUser.deliveryAddress;
+			}
 		}
+
 		if (data.lastOrderProfile) {
 			if (!customerPhone) customerPhone = data.lastOrderProfile.customerPhone;
 			if (!emergencyPhone && data.lastOrderProfile.emergencyPhone) {
 				emergencyPhone = data.lastOrderProfile.emergencyPhone;
 			}
 			if (
+				!data.currentUser?.deliveryRegion &&
 				data.lastOrderProfile.deliveryRegion &&
-				DELIVERY_REGIONS.some((r) => r.value === data.lastOrderProfile?.deliveryRegion)
+				validRegions.some((r) => r.value === data.lastOrderProfile?.deliveryRegion)
 			) {
 				deliveryRegion = data.lastOrderProfile.deliveryRegion;
 			}
@@ -166,16 +193,18 @@
 	let subtotalAfterPromo = $derived(Math.max(0, rentalCart.estimatedSubtotal - promoDiscount));
 	let availablePoints = $derived(data.currentUser?.pointBalance ?? 0);
 	let maxRedeemablePoints = $derived(
-		calculateMaxRedeemablePoints(subtotalAfterPromo, availablePoints)
+		calculateMaxRedeemablePoints(subtotalAfterPromo, availablePoints, pointRules)
 	);
 	let effectivePointsToRedeem = $derived(
 		usePoints ? Math.max(0, Math.min(maxRedeemablePoints, Math.trunc(Number(pointsToRedeem) || 0))) : 0
 	);
-	let pointsDiscount = $derived(calculatePointDiscountIdr(effectivePointsToRedeem));
+	let pointsDiscount = $derived(calculatePointDiscountIdr(effectivePointsToRedeem, pointRules));
 	let grandTotal = $derived(
 		Math.max(0, rentalCart.estimatedSubtotal + deliveryFee - promoDiscount - pointsDiscount)
 	);
-	let estimatedEarnedPoints = $derived(calculateEarnedPoints(rentalCart.estimatedSubtotal));
+	let estimatedEarnedPoints = $derived(
+		calculateEarnedPoints(rentalCart.estimatedSubtotal, null, pointRules)
+	);
 
 	async function applyPromoCode(rawCode?: string): Promise<void> {
 		const codeToCheck = normalizePromoCode(rawCode ?? promoCodeInput);
@@ -273,7 +302,7 @@
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
-					branchId: activeBranch?.id ?? null,
+					branchId: activeBranch?.id ?? undefined,
 					customerName: customerName.trim(),
 					customerPhone: customerPhone.trim(),
 					emergencyPhone: emergencyPhone.trim() || null,
@@ -765,7 +794,7 @@
 												bind:value={deliveryRegion}
 												class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 											>
-												{#each DELIVERY_REGIONS as reg (reg.value)}
+												{#each deliveryRegions as reg (reg.value)}
 													<option
 														value={reg.value}
 														class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white"
@@ -1052,7 +1081,9 @@
 												★ Rekening Poin Anda: {availablePoints} Poin
 											</p>
 											<p class="text-xs text-amber-700/80 dark:text-amber-300/80">
-												1 Poin = {formatRupiah(POINT_VALUE_IDR)} (maks. 50% subtotal sewa)
+												1 Poin = {formatRupiah(pointRules.valueIdr)} (maks. {Math.round(
+													pointRules.maxRedeemRatio * 100
+												)}% subtotal sewa)
 											</p>
 										</div>
 
@@ -1127,7 +1158,7 @@
 											bind:value={infoSource}
 											class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 										>
-											{#each INFO_SOURCES as src (src)}
+											{#each infoSources as src (src)}
 												<option
 													value={src}
 													class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white"

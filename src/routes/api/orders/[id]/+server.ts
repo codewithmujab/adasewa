@@ -16,8 +16,10 @@ import {
 	customerPaymentConfirmSchema,
 	orderIdParamSchema
 } from '#lib/schemas/order';
+import { getCompanySettings } from '#lib/server/cms/defaults';
 import { awardOrderReturnPoints, refundOrderRedeemedPoints } from '#lib/server/points';
-import { decrementPromoUsage } from '#lib/server/promo';
+import { restoreOrderPromoUsageOnce } from '#lib/server/promo';
+import { resolvePointRules } from '#lib/utils/cms';
 import { calculateEarnedPoints } from '#lib/utils/points';
 import type { RequestHandler } from './$types';
 
@@ -109,8 +111,16 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		if (existing.paymentStatus === 'paid') {
 			return apiError('Pembayaran untuk pesanan ini sudah diverifikasi lunas.', { status: 400 });
 		}
+		if (existing.paymentStatus === 'refunded') {
+			return apiError('Pembayaran untuk pesanan ini sudah berstatus refund.', { status: 400 });
+		}
 		if (existing.orderStatus === 'cancelled') {
 			return apiError('Pesanan yang sudah dibatalkan tidak dapat dikonfirmasi pembayarannya.', {
+				status: 400
+			});
+		}
+		if (existing.orderStatus === 'returned') {
+			return apiError('Pesanan yang sudah selesai dikembalikan tidak dapat dikonfirmasi pembayarannya.', {
 				status: 400
 			});
 		}
@@ -155,6 +165,13 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 	}
 
 	const input = adminValidation.data;
+	if (existing.orderStatus === 'returned' && input.orderStatus === 'cancelled') {
+		return apiError(
+			'Pesanan yang sudah selesai dikembalikan tidak dapat dibatalkan. Gunakan status pembayaran Refund bila perlu.',
+			{ status: 400 }
+		);
+	}
+
 	const updatePayload: Partial<NewRentalOrder> = {
 		updatedAt: new Date()
 	};
@@ -185,19 +202,25 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 
 	if (input.paymentReference !== undefined) updatePayload.paymentReference = input.paymentReference;
 	if (input.paymentProofNote !== undefined) updatePayload.paymentProofNote = input.paymentProofNote;
-	if (input.depositAmount !== undefined) updatePayload.depositAmount = input.depositAmount;
 	if (input.returnCondition !== undefined) updatePayload.returnCondition = input.returnCondition;
 	if (input.returnNotes !== undefined) updatePayload.returnNotes = input.returnNotes;
 
 	const nextDeliveryFee = input.deliveryFee ?? existing.deliveryFee;
+	const nextDepositAmount = input.depositAmount ?? existing.depositAmount;
 	const nextLateFee = input.lateFee ?? existing.lateFee;
-	if (input.deliveryFee !== undefined || input.lateFee !== undefined) {
+	if (
+		input.deliveryFee !== undefined ||
+		input.depositAmount !== undefined ||
+		input.lateFee !== undefined
+	) {
 		updatePayload.deliveryFee = nextDeliveryFee;
+		updatePayload.depositAmount = nextDepositAmount;
 		updatePayload.lateFee = nextLateFee;
 		updatePayload.totalAmount = Math.max(
 			0,
 			existing.subtotalAmount +
 				nextDeliveryFee +
+				nextDepositAmount +
 				nextLateFee -
 				existing.promoDiscountAmount -
 				existing.pointsDiscountAmount
@@ -210,17 +233,24 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		.where(eq(rentalOrders.id, existing.id))
 		.returning();
 
-	// Kreditkan Poin Sewa otomatis ke Rekening Poin penyewa saat barang selesai dikembalikan (idempoten)
-	const resolvedOrderStatus = input.orderStatus ?? existing.orderStatus;
+	// Kreditkan Poin Sewa otomatis ke Rekening Poin penyewa hanya saat barang selesai dikembalikan DAN pembayaran LUNAS
+	const resolvedOrderStatus = updatePayload.orderStatus ?? existing.orderStatus;
+	const resolvedPaymentStatus = updatePayload.paymentStatus ?? existing.paymentStatus;
 	const resolvedReturnCondition =
 		input.returnCondition !== undefined ? input.returnCondition : existing.returnCondition;
 
 	let awardedPointsNow = 0;
-	if (resolvedOrderStatus === 'returned' && !existing.pointsAwardedAt) {
+	if (
+		resolvedOrderStatus === 'returned' &&
+		resolvedPaymentStatus === 'paid' &&
+		!existing.pointsAwardedAt
+	) {
+		const settings = await getCompanySettings(locals.db);
+		const pointRules = resolvePointRules(settings);
 		const computedPoints =
 			input.pointsToAward !== undefined
 				? input.pointsToAward
-				: calculateEarnedPoints(existing.subtotalAmount, resolvedReturnCondition);
+				: calculateEarnedPoints(existing.subtotalAmount, resolvedReturnCondition, pointRules);
 
 		const awardResult = await awardOrderReturnPoints(locals.db, {
 			orderId: existing.id,
@@ -240,7 +270,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		}
 	}
 
-	// Jika pesanan dibatalkan: kembalikan poin & kuota promo (hanya saat transisi menuju cancelled)
+	// Jika pesanan dibatalkan: kembalikan poin & kuota promo tepat satu kali secara atomik
 	if (resolvedOrderStatus === 'cancelled' && existing.orderStatus !== 'cancelled') {
 		if (existing.pointsRedeemed > 0) {
 			await refundOrderRedeemedPoints(locals.db, {
@@ -251,7 +281,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 			});
 		}
 		if (existing.promoId) {
-			await decrementPromoUsage(locals.db, existing.promoId);
+			await restoreOrderPromoUsageOnce(locals.db, existing.id, existing.promoId);
 		}
 	}
 

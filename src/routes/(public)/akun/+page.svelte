@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { authClient } from '#lib/auth-client';
+	import Modal from '#lib/components/ui/Modal.svelte';
+	import Toast from '#lib/components/ui/Toast.svelte';
+	import type { ApiResponse } from '#lib/types/api';
 	import { formatRupiah } from '#lib/utils/catalog';
 	import {
 		formatDateId,
@@ -10,8 +13,6 @@
 		getPaymentStatusMeta
 	} from '#lib/utils/orders';
 	import {
-		POINT_EARN_UNIT_IDR,
-		POINT_VALUE_IDR,
 		calculatePointDiscountIdr,
 		formatPointAccountNumber,
 		getPointTxMeta
@@ -28,11 +29,67 @@
 	let showAllMutations = $state(false);
 	let signingOut = $state(false);
 
+	// Modal Edit Profil & Alamat Tersimpan
+	let profileModalOpen = $state(false);
+	let profileName = $state('');
+	let profilePhone = $state('');
+	let profileEmergencyPhone = $state('');
+	let profileDeliveryRegion = $state('');
+	let profileDeliveryAddress = $state('');
+	let savingProfile = $state(false);
+	let profileError = $state<string | null>(null);
+	let toastMessage = $state<string | null>(null);
+	let toastVariant = $state<'success' | 'error' | 'info'>('success');
+
+	let pointRules = $derived(data.cmsConfig.pointRules);
 	let pointAccountNo = $derived(formatPointAccountNumber(data.user.id));
-	let pointWorthIdr = $derived(calculatePointDiscountIdr(data.points.balance));
+	let pointWorthIdr = $derived(calculatePointDiscountIdr(data.points.balance, pointRules));
 	let visiblePointHistory = $derived(
 		showAllMutations ? data.points.history : data.points.history.slice(0, 5)
 	);
+
+	function openProfileModal(): void {
+		profileName = data.user.name;
+		profilePhone = data.user.phone ?? '';
+		profileEmergencyPhone = data.user.emergencyPhone ?? '';
+		profileDeliveryRegion =
+			data.user.deliveryRegion ?? data.cmsConfig.deliveryRegions[0]?.value ?? '';
+		profileDeliveryAddress = data.user.deliveryAddress ?? '';
+		profileError = null;
+		profileModalOpen = true;
+	}
+
+	async function handleSaveProfile(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		savingProfile = true;
+		profileError = null;
+		try {
+			const response = await fetch('/api/profile', {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					name: profileName.trim(),
+					phone: profilePhone.trim() || null,
+					emergencyPhone: profileEmergencyPhone.trim() || null,
+					deliveryRegion: profileDeliveryRegion || null,
+					deliveryAddress: profileDeliveryAddress.trim() || null
+				})
+			});
+			const result = (await response.json()) as ApiResponse<unknown>;
+			if (!response.ok || !result.success) {
+				profileError = result.message || 'Gagal menyimpan profil.';
+				return;
+			}
+			profileModalOpen = false;
+			toastVariant = 'success';
+			toastMessage = 'Profil & alamat pengiriman tersimpan ke akun Anda.';
+			await invalidateAll();
+		} catch {
+			profileError = 'Gangguan jaringan saat menyimpan profil.';
+		} finally {
+			savingProfile = false;
+		}
+	}
 
 	let activeReturnReminders = $derived(
 		data.orders.filter(
@@ -106,6 +163,13 @@
 				>
 					+ Sewa Barang Baru
 				</a>
+				<button
+					type="button"
+					onclick={openProfileModal}
+					class="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-100 dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-white dark:hover:bg-white/15"
+				>
+					Edit Profil &amp; Alamat
+				</button>
 				{#if data.user.role === 'admin' || data.user.role === 'branch_admin'}
 					<a
 						href="/admin/orders"
@@ -172,10 +236,10 @@
 					<p class="text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
 						Dapatkan
 						<strong class="text-neutral-700 dark:text-neutral-200"
-							>+1 Poin setiap {formatRupiah(POINT_EARN_UNIT_IDR)}</strong
+							>+1 Poin setiap {formatRupiah(pointRules.earnUnitIdr)}</strong
 						>
 						nilai sewa secara otomatis setelah barang selesai dikembalikan dalam kondisi baik. 1
-						Poin = {formatRupiah(POINT_VALUE_IDR)}.
+						Poin = {formatRupiah(pointRules.valueIdr)}.
 					</p>
 				</div>
 			</div>
@@ -378,7 +442,7 @@
 
 				<div class="flex flex-wrap gap-1.5">
 					{#each [
-						{ id: 'all', label: `Semua (${data.orders.length})` },
+						{ id: 'all', label: `Semua (${data.stats.totalOrders})` },
 						{ id: 'pending', label: 'Menunggu Bayar' },
 						{ id: 'active', label: 'Aktif / Disewa' },
 						{ id: 'return', label: 'Proses Kembali' },
@@ -542,3 +606,105 @@
 		</div>
 	</div>
 </section>
+
+<Modal open={profileModalOpen} title="Edit Profil & Alamat Pengiriman" onClose={() => (profileModalOpen = false)}>
+	<form onsubmit={handleSaveProfile} class="space-y-4">
+		{#if profileError}
+			<div
+				role="alert"
+				class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200"
+			>
+				{profileError}
+			</div>
+		{/if}
+
+		<div>
+			<label for="pf-name" class="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+				Nama Lengkap *
+			</label>
+			<input
+				id="pf-name"
+				type="text"
+				required
+				minlength="2"
+				bind:value={profileName}
+				class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+			/>
+		</div>
+
+		<div class="grid gap-3 sm:grid-cols-2">
+			<div>
+				<label for="pf-phone" class="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+					No. HP / WhatsApp
+				</label>
+				<input
+					id="pf-phone"
+					type="tel"
+					bind:value={profilePhone}
+					placeholder="0812xxxxxxxx"
+					class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+				/>
+			</div>
+			<div>
+				<label for="pf-emg" class="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+					No. HP Darurat
+				</label>
+				<input
+					id="pf-emg"
+					type="tel"
+					bind:value={profileEmergencyPhone}
+					placeholder="08xxxxxxxxxx"
+					class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+				/>
+			</div>
+		</div>
+
+		<div>
+			<label for="pf-region" class="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+				Wilayah Pengiriman Default
+			</label>
+			<select
+				id="pf-region"
+				bind:value={profileDeliveryRegion}
+				class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
+			>
+				<option value="">— Pilih Wilayah —</option>
+				{#each data.cmsConfig.deliveryRegions as reg (reg.value)}
+					<option value={reg.value}>{reg.label} — {reg.areas}</option>
+				{/each}
+			</select>
+		</div>
+
+		<div>
+			<label for="pf-addr" class="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+				Alamat Pengiriman Default
+			</label>
+			<textarea
+				id="pf-addr"
+				rows="3"
+				bind:value={profileDeliveryAddress}
+				placeholder="Nama jalan, nomor rumah/gedung, kecamatan & kota..."
+				class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+			></textarea>
+		</div>
+
+		<div class="flex justify-end gap-2 pt-2">
+			<button
+				type="button"
+				onclick={() => (profileModalOpen = false)}
+				class="rounded-full border border-neutral-300 px-4 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-950 dark:border-white/20 dark:text-neutral-200"
+			>
+				Batal
+			</button>
+			<button
+				type="submit"
+				disabled={savingProfile}
+				class="rounded-full bg-neutral-950 px-5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+			>
+				{savingProfile ? 'Menyimpan...' : 'Simpan Profil'}
+			</button>
+		</div>
+	</form>
+</Modal>
+
+<Toast message={toastMessage} variant={toastVariant} onDismiss={() => (toastMessage = null)} />

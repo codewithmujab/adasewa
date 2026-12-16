@@ -1,12 +1,14 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, isNull, or } from 'drizzle-orm';
 import {
 	apiError,
 	apiSuccess,
 	formatZodErrors,
 	getPgErrorCode,
+	isStaffRole,
 	parseJsonBody,
 	requireAdmin
 } from '#lib/server/api/response';
+import { uuidSchema } from '#lib/schemas/common';
 import { promoCodes } from '#lib/server/db/schema';
 import { createPromoSchema } from '#lib/schemas/promo';
 import { getActivePublicPromos } from '#lib/server/promo';
@@ -14,24 +16,55 @@ import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
 	const includeInactive = url.searchParams.get('includeInactive') === 'true';
-	const isAdmin = Boolean(locals.user && locals.session && locals.user.role === 'admin');
+	const isStaff = Boolean(locals.user && locals.session && isStaffRole(locals.user.role));
 
 	if (includeInactive) {
-		if (!isAdmin) {
-			return apiError('Akses ditolak.', { status: 403 });
+		if (!isStaff) {
+			return apiError('Akses ditolak.', { status: locals.user && locals.session ? 403 : 401 });
 		}
-		const all = await locals.db
+		const currentUser = locals.user!;
+		if (currentUser.role === 'admin') {
+			const all = await locals.db
+				.select()
+				.from(promoCodes)
+				.orderBy(desc(promoCodes.createdAt))
+				.limit(100);
+			return apiSuccess(all, {
+				status: 200,
+				headers: { 'Cache-Control': 'private, no-store' }
+			});
+		}
+
+		if (!currentUser.branchId) {
+			return apiSuccess([], {
+				status: 200,
+				headers: { 'Cache-Control': 'private, no-store' }
+			});
+		}
+
+		const scoped = await locals.db
 			.select()
 			.from(promoCodes)
+			.where(or(isNull(promoCodes.branchId), eq(promoCodes.branchId, currentUser.branchId)))
 			.orderBy(desc(promoCodes.createdAt))
 			.limit(100);
-		return apiSuccess(all, {
+		return apiSuccess(scoped, {
 			status: 200,
 			headers: { 'Cache-Control': 'private, no-store' }
 		});
 	}
 
-	const active = await getActivePublicPromos(locals.db, false);
+	const rawBranchId = url.searchParams.get('branchId');
+	let branchIdFilter: string | null = null;
+	if (rawBranchId) {
+		const checkBranch = uuidSchema.safeParse(rawBranchId);
+		if (!checkBranch.success) {
+			return apiError('Parameter branchId tidak valid.', { status: 400 });
+		}
+		branchIdFilter = checkBranch.data;
+	}
+
+	const active = await getActivePublicPromos(locals.db, false, branchIdFilter);
 	return apiSuccess(active, {
 		status: 200,
 		headers: { 'Cache-Control': 'public, max-age=60, s-maxage=120' }
@@ -73,8 +106,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 	try {
 		const currentUser = locals.user!;
+		if (currentUser.role === 'branch_admin' && !currentUser.branchId) {
+			return apiError('Akun admin cabang belum ditugaskan ke cabang mana pun.', { status: 403 });
+		}
 		const resolvedBranchId =
-			currentUser.role === 'branch_admin' ? (currentUser.branchId ?? null) : (input.branchId ?? null);
+			currentUser.role === 'branch_admin' ? currentUser.branchId! : (input.branchId ?? null);
 
 		const [created] = await locals.db
 			.insert(promoCodes)

@@ -3,8 +3,9 @@ import {
 	apiError,
 	apiSuccess,
 	formatZodErrors,
+	isStaffRole,
 	parseJsonBody,
-	requireAdmin
+	requireSuperAdmin
 } from '#lib/server/api/response';
 import { DEFAULT_COMPANY_SETTINGS_ID, getCompanySettings } from '#lib/server/cms/defaults';
 import { companySettings } from '#lib/server/db/schema';
@@ -13,13 +14,13 @@ import { updateSettingsSchema } from '#lib/schemas/settings';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals }) => {
-	const isAdmin = Boolean(locals.user && locals.session);
+	const isStaff = Boolean(locals.user && locals.session && isStaffRole(locals.user.role));
 	const settings = await getCompanySettings(locals.db);
 
 	return apiSuccess(settings, {
 		status: 200,
 		headers: {
-			'Cache-Control': isAdmin
+			'Cache-Control': isStaff
 				? 'private, no-store'
 				: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
 		}
@@ -27,9 +28,9 @@ export const GET: RequestHandler = async ({ locals }) => {
 };
 
 const handleUpsert: RequestHandler = async ({ request, locals, platform }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk memperbarui pengaturan perusahaan.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat memperbarui pengaturan perusahaan & pembayaran.'
 	);
 	if (unauthorized) {
 		return unauthorized;
@@ -56,10 +57,45 @@ const handleUpsert: RequestHandler = async ({ request, locals, platform }) => {
 		.where(eq(companySettings.id, DEFAULT_COMPANY_SETTINGS_ID))
 		.limit(1);
 
+	const rawBodyObj =
+		typeof parsedBody.data === 'object' && parsedBody.data !== null
+			? (parsedBody.data as Record<string, unknown>)
+			: {};
+	const rawSocialObj =
+		typeof rawBodyObj.socialLinks === 'object' && rawBodyObj.socialLinks !== null
+			? (rawBodyObj.socialLinks as Record<string, unknown>)
+			: {};
+	const manualPaymentExplicitlyProvided = 'manualPayment' in rawSocialObj;
+
 	const nextLogoKey = input.logoKey !== undefined ? input.logoKey : (existing?.logoKey ?? null);
 	const nextLogoUrl = input.logoUrl !== undefined ? input.logoUrl : (existing?.logoUrl ?? null);
 	const nextImageKey = input.imageKey !== undefined ? input.imageKey : (existing?.imageKey ?? null);
 	const nextImageUrl = input.imageUrl !== undefined ? input.imageUrl : (existing?.imageUrl ?? null);
+
+	const mergedSocialLinks = {
+		...input.socialLinks,
+		...(manualPaymentExplicitlyProvided
+			? {}
+			: existing?.socialLinks?.manualPayment
+				? { manualPayment: existing.socialLinks.manualPayment }
+				: {})
+	};
+
+	const mergedCmsConfig =
+		input.cmsConfig !== undefined
+			? {
+					...(existing?.cmsConfig ?? {}),
+					...input.cmsConfig,
+					...(input.cmsConfig.pointRules
+						? {
+								pointRules: {
+									...(existing?.cmsConfig?.pointRules ?? {}),
+									...input.cmsConfig.pointRules
+								}
+							}
+						: {})
+				}
+			: (existing?.cmsConfig ?? {});
 
 	const values = {
 		id: DEFAULT_COMPANY_SETTINGS_ID,
@@ -76,7 +112,8 @@ const handleUpsert: RequestHandler = async ({ request, locals, platform }) => {
 		logoUrl: nextLogoUrl,
 		imageKey: nextImageKey,
 		imageUrl: nextImageUrl,
-		socialLinks: input.socialLinks,
+		socialLinks: mergedSocialLinks,
+		cmsConfig: mergedCmsConfig,
 		metaTitle: input.metaTitle ?? null,
 		metaDescription: input.metaDescription ?? null,
 		updatedAt: new Date()
@@ -103,6 +140,7 @@ const handleUpsert: RequestHandler = async ({ request, locals, platform }) => {
 					imageKey: values.imageKey,
 					imageUrl: values.imageUrl,
 					socialLinks: values.socialLinks,
+					cmsConfig: values.cmsConfig,
 					metaTitle: values.metaTitle,
 					metaDescription: values.metaDescription,
 					updatedAt: values.updatedAt
@@ -126,8 +164,8 @@ const handleUpsert: RequestHandler = async ({ request, locals, platform }) => {
 			obsoleteKeys.push(existing.imageKey);
 		}
 		const existingQrisKey = existing?.socialLinks?.manualPayment?.qrisImageKey;
-		const nextQrisKey = input.socialLinks.manualPayment?.qrisImageKey;
-		if (existingQrisKey && existingQrisKey !== nextQrisKey) {
+		const nextQrisKey = mergedSocialLinks.manualPayment?.qrisImageKey;
+		if (existingQrisKey && manualPaymentExplicitlyProvided && existingQrisKey !== nextQrisKey) {
 			obsoleteKeys.push(existingQrisKey);
 		}
 

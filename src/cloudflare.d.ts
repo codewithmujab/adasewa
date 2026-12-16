@@ -6,7 +6,6 @@ declare module 'cloudflare:workers' {
 		NEON_FETCH_ENDPOINT?: string;
 		BETTER_AUTH_SECRET?: string;
 		BETTER_AUTH_URL?: string;
-		ALLOW_ADMIN_SIGNUP?: string;
 		R2_PUBLIC_URL?: string;
 	}
 

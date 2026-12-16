@@ -95,7 +95,8 @@
 	});
 
 	let canRequestReturn = $derived(
-		order.orderStatus === 'active_rental' || order.orderStatus === 'confirmed'
+		(order.orderStatus === 'active_rental' || order.orderStatus === 'confirmed') &&
+			(data.isAdmin || order.paymentStatus === 'paid')
 	);
 
 	let whatsappPaymentMessage = $derived(
@@ -634,7 +635,7 @@
 								Metode pengembalian:
 								<strong class="text-neutral-950 dark:text-white">
 									{order.returnMethod === 'pickup_courier'
-										? 'Dijemput Kurir Adasewa.id'
+										? `Dijemput Kurir ${data.settings.companyName}`
 										: 'Diantar Kembali ke Kios'}
 								</strong>
 							</p>
@@ -666,7 +667,7 @@
 										? 'border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black'
 										: 'border-neutral-200 bg-surface text-neutral-700 hover:border-neutral-400 dark:border-white/15 dark:bg-black dark:text-neutral-200 dark:hover:border-white/40'}"
 								>
-									<p class="font-bold">Dijemput Kurir Adasewa</p>
+									<p class="font-bold">Dijemput Kurir {data.settings.companyName}</p>
 									<p class="mt-0.5 opacity-75">Kurir jemput ke alamat pengiriman</p>
 								</button>
 								<button
@@ -820,7 +821,11 @@
 					{:else if order.orderStatus !== 'cancelled' && order.orderStatus !== 'returned'}
 						<div class="mt-4 rounded-2xl border border-neutral-200/80 bg-surface p-3.5 text-xs text-neutral-500 dark:border-white/10 dark:bg-black dark:text-neutral-400">
 							<p class="font-bold text-neutral-950 dark:text-white">
-								★ Estimasi +{calculateEarnedPoints(order.subtotalAmount)} Poin Sewa
+								★ Estimasi +{calculateEarnedPoints(
+									order.subtotalAmount,
+									null,
+									data.cmsConfig.pointRules
+								)} Poin Sewa
 							</p>
 							<p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
 								Otomatis masuk ke Rekening Poin Anda setelah seluruh barang dikembalikan dalam

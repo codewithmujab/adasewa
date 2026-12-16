@@ -5,8 +5,9 @@ import {
 	escapeLikePattern,
 	formatZodErrors,
 	getPgErrorCode,
+	isStaffRole,
 	parseJsonBody,
-	requireAdmin
+	requireSuperAdmin
 } from '#lib/server/api/response';
 import { services, type Service } from '#lib/server/db/schema';
 import { createServiceSchema, serviceListQuerySchema, slugify } from '#lib/schemas/service';
@@ -31,11 +32,11 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	}
 
 	const { page, limit, search, featured, includeUnpublished } = parsedQuery.data;
-	const isAdmin = Boolean(locals.user && locals.session);
+	const isAdmin = Boolean(locals.user && locals.session && isStaffRole(locals.user.role));
 
 	if (includeUnpublished && !isAdmin) {
-		return apiError('Akses ditolak. Login diperlukan untuk melihat layanan draft.', {
-			status: 401,
+		return apiError('Akses ditolak. Hak akses admin diperlukan untuk melihat layanan draft.', {
+			status: locals.user && locals.session ? 403 : 401,
 			headers: { 'Cache-Control': 'private, no-store' }
 		});
 	}
@@ -103,9 +104,9 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	const unauthorized = requireAdmin(
+	const unauthorized = requireSuperAdmin(
 		locals,
-		'Unauthorized. Anda harus login untuk menambahkan layanan.'
+		'Akses ditolak. Hanya Owner / Super Admin yang dapat menambahkan layanan.'
 	);
 	if (unauthorized) {
 		return unauthorized;

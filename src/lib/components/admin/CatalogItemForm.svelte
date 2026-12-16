@@ -1,7 +1,13 @@
 <script lang="ts">
 	import ImageUploader from '#lib/components/admin/ImageUploader.svelte';
 	import { slugify } from '#lib/schemas/common';
-	import type { RentalCategory, RentalItem, RentalItemSpec } from '#lib/server/db/schema';
+	import { MAX_MEDIA_SIZE_BYTES, type UploadedMediaResult } from '#lib/schemas/media';
+	import type {
+		PortfolioMediaItem,
+		RentalCategory,
+		RentalItem,
+		RentalItemSpec
+	} from '#lib/server/db/schema';
 	import type { ApiResponse } from '#lib/types/api';
 
 	interface Props {
@@ -29,6 +35,10 @@
 	let variantsText = $state('');
 	let imageKey = $state<string | null>(null);
 	let imageUrl = $state<string | null>(null);
+	let gallery = $state<PortfolioMediaItem[]>([]);
+	let uploadingGallery = $state(false);
+	let galleryError = $state<string | null>(null);
+	let galleryInputEl = $state<HTMLInputElement | null>(null);
 	let requiresDeposit = $state(false);
 	let deliveryAvailable = $state(true);
 	let pickupAvailable = $state(true);
@@ -60,6 +70,8 @@
 		variantsText = (current?.variants ?? []).join(', ');
 		imageKey = current?.imageKey ?? null;
 		imageUrl = current?.imageUrl ?? null;
+		gallery = current ? current.gallery.map((g) => ({ ...g })) : [];
+		galleryError = null;
 		requiresDeposit = current?.requiresDeposit ?? false;
 		deliveryAvailable = current?.deliveryAvailable ?? true;
 		pickupAvailable = current?.pickupAvailable ?? true;
@@ -107,6 +119,59 @@
 			.filter((part) => part.length > 0);
 	}
 
+	async function handleGalleryUpload(event: Event): Promise<void> {
+		const target = event.currentTarget as HTMLInputElement;
+		const file = target.files?.[0];
+		if (!file) return;
+
+		galleryError = null;
+		if (file.size > MAX_MEDIA_SIZE_BYTES) {
+			galleryError = 'Ukuran foto galeri maksimal 5 MB.';
+			target.value = '';
+			return;
+		}
+
+		uploadingGallery = true;
+		try {
+			const formData = new FormData();
+			formData.append('folder', 'catalog');
+			formData.append('file', file);
+
+			const response = await fetch('/api/media/upload', {
+				method: 'POST',
+				body: formData
+			});
+			const result = (await response.json()) as ApiResponse<UploadedMediaResult>;
+
+			if (!response.ok || !result.success || !result.data) {
+				galleryError = result.message || 'Gagal mengunggah foto galeri.';
+				return;
+			}
+
+			gallery = [
+				...gallery,
+				{
+					imageKey: result.data.key,
+					imageUrl: result.data.url,
+					alt: name.trim() || file.name.replace(/\.[^.]+$/, '')
+				}
+			];
+		} catch {
+			galleryError = 'Gangguan jaringan saat mengunggah foto galeri.';
+		} finally {
+			uploadingGallery = false;
+			target.value = '';
+		}
+	}
+
+	function removeGalleryItem(keyToRemove: string): void {
+		gallery = gallery.filter((g) => g.imageKey !== keyToRemove);
+	}
+
+	function updateGalleryAlt(keyToEdit: string, alt: string): void {
+		gallery = gallery.map((g) => (g.imageKey === keyToEdit ? { ...g, alt } : g));
+	}
+
 	async function handleSubmit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
 		submitting = true;
@@ -137,6 +202,7 @@
 			pickupAvailable,
 			imageKey,
 			imageUrl,
+			gallery,
 			isFeatured,
 			isPublished,
 			sortOrder: Math.max(0, Math.trunc(Number(sortOrder) || 0))
@@ -246,7 +312,7 @@
 		</div>
 	</div>
 
-	<div class="grid gap-4 sm:grid-cols-3">
+	<div class="grid gap-4 sm:grid-cols-4">
 		<div class="sm:col-span-2">
 			<label for="cat-slug" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">Slug URL</label>
 			<input
@@ -258,6 +324,19 @@
 					slug = e.currentTarget.value;
 				}}
 				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 font-mono text-xs text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+			/>
+		</div>
+		<div>
+			<label for="cat-min-days" class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+				Min. Durasi (Hari)
+			</label>
+			<input
+				id="cat-min-days"
+				type="number"
+				min="1"
+				max="90"
+				bind:value={minDurationDays}
+				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 			/>
 		</div>
 		<div>
@@ -341,7 +420,7 @@
 	</div>
 
 	<ImageUploader
-		label="Foto Unit Barang (Cloudflare R2)"
+		label="Foto Utama Unit Barang (Cloudflare R2)"
 		folder="catalog"
 		{imageKey}
 		{imageUrl}
@@ -350,6 +429,65 @@
 			imageUrl = val.imageUrl;
 		}}
 	/>
+
+	<!-- Galeri Foto Tambahan R2 -->
+	<div class="space-y-3 rounded-[1.5rem] border border-neutral-200 bg-surface p-4 dark:border-white/15 dark:bg-black">
+		<div class="flex items-center justify-between gap-2">
+			<div>
+				<p class="text-xs font-bold text-neutral-950 dark:text-white">
+					Galeri Foto Tambahan ({gallery.length})
+				</p>
+				<p class="text-xs text-neutral-500 dark:text-neutral-400">
+					Foto sudut lain atau kelengkapan unit (maks. 20 foto).
+				</p>
+			</div>
+			<button
+				type="button"
+				disabled={uploadingGallery}
+				onclick={() => galleryInputEl?.click()}
+				class="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-xs font-bold text-neutral-950 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white disabled:opacity-50 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:border-white dark:hover:bg-white dark:hover:text-black"
+			>
+				{uploadingGallery ? 'Mengunggah...' : '+ Tambah Foto'}
+			</button>
+			<input
+				bind:this={galleryInputEl}
+				type="file"
+				accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+				onchange={handleGalleryUpload}
+				class="hidden"
+			/>
+		</div>
+
+		{#if galleryError}
+			<p class="text-xs text-red-600 dark:text-red-400">{galleryError}</p>
+		{/if}
+
+		{#if gallery.length > 0}
+			<div class="grid gap-3 sm:grid-cols-2">
+				{#each gallery as media (media.imageKey)}
+					<div class="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-white/15 dark:bg-[#121216]">
+						<img src={media.imageUrl} alt={media.alt} class="aspect-16/10 w-full object-cover" />
+						<div class="space-y-2 p-3">
+							<input
+								type="text"
+								value={media.alt}
+								oninput={(e) => updateGalleryAlt(media.imageKey, e.currentTarget.value)}
+								placeholder="Keterangan / alt foto"
+								class="w-full rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+							/>
+							<button
+								type="button"
+								onclick={() => removeGalleryItem(media.imageKey)}
+								class="text-xs font-bold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+							>
+								Hapus foto
+							</button>
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</div>
 
 	<div class="flex flex-wrap gap-x-6 gap-y-3 rounded-2xl border border-neutral-200/80 bg-surface px-4 py-3.5 text-xs dark:border-white/10 dark:bg-black">
 		<label class="flex cursor-pointer items-center gap-2 text-neutral-700 dark:text-neutral-200">

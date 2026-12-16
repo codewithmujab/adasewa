@@ -2,7 +2,8 @@
 	import CatalogItemForm from '#lib/components/admin/CatalogItemForm.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
-	import type { BranchItemStock, RentalItem } from '#lib/server/db/schema';
+	import { ALLOWED_CATEGORY_ACCENTS } from '#lib/schemas/catalog';
+	import type { BranchItemStock, RentalCategory, RentalItem } from '#lib/server/db/schema';
 	import type { ApiResponse } from '#lib/types/api';
 	import { formatRupiah, type BranchStockSnapshot } from '#lib/utils/catalog';
 	import type { PageData } from './$types';
@@ -14,6 +15,7 @@
 	let { data }: Props = $props();
 
 	let items = $state<RentalItem[]>([]);
+	let categories = $state<RentalCategory[]>([]);
 	let branchStocksByItem = $state<Record<string, Record<string, BranchStockSnapshot>>>({});
 	let selectedBranchId = $state<string>('');
 	let search = $state('');
@@ -24,6 +26,33 @@
 	let editingItem = $state<RentalItem | null>(null);
 	let deletingItem = $state<RentalItem | null>(null);
 	let busyId = $state<string | null>(null);
+
+	// Modal Kelola Kategori (Owner)
+	const CATEGORY_ICON_OPTIONS = [
+		{ value: 'projector', label: 'Proyektor / Visual' },
+		{ value: 'audio', label: 'Audio / Sound' },
+		{ value: 'camera', label: 'Kamera / Dokumentasi' },
+		{ value: 'gadget', label: 'Gadget / Laptop' },
+		{ value: 'event', label: 'Event / Lighting' },
+		{ value: 'music', label: 'Alat Musik' },
+		{ value: 'vehicle', label: 'Kendaraan' },
+		{ value: 'baby', label: 'Perlengkapan Bayi' },
+		{ value: 'camping', label: 'Camping / Outdoor' },
+		{ value: 'graduation', label: 'Wisuda / Toga' },
+		{ value: 'box', label: 'Umum / Lainnya' }
+	] as const;
+
+	let categoryModalOpen = $state(false);
+	let editingCategory = $state<RentalCategory | null>(null);
+	let catName = $state('');
+	let catSlug = $state('');
+	let catDesc = $state('');
+	let catIcon = $state('box');
+	let catAccent = $state('slate');
+	let catSortOrder = $state(0);
+	let catPublished = $state(true);
+	let savingCategory = $state(false);
+	let categoryError = $state<string | null>(null);
 
 	// Modal Edit Harga & Stok Cabang
 	let stockModalItem = $state<RentalItem | null>(null);
@@ -37,6 +66,7 @@
 
 	$effect(() => {
 		items = data.items;
+		categories = data.categories;
 		branchStocksByItem = data.branchStocksByItem;
 		if (!selectedBranchId) {
 			selectedBranchId = data.assignedBranch?.id ?? data.branches[0]?.id ?? '';
@@ -112,8 +142,94 @@
 	}
 
 	let categoryNameById = $derived(
-		new Map<string, string>(data.categories.map((cat) => [cat.id, cat.name]))
+		new Map<string, string>(categories.map((cat) => [cat.id, cat.name]))
 	);
+
+	function resetCategoryForm(): void {
+		editingCategory = null;
+		catName = '';
+		catSlug = '';
+		catDesc = '';
+		catIcon = 'box';
+		catAccent = 'slate';
+		catSortOrder = categories.length + 1;
+		catPublished = true;
+		categoryError = null;
+	}
+
+	function startEditCategory(cat: RentalCategory): void {
+		editingCategory = cat;
+		catName = cat.name;
+		catSlug = cat.slug;
+		catDesc = cat.description;
+		catIcon = cat.icon;
+		catAccent = cat.accent;
+		catSortOrder = cat.sortOrder;
+		catPublished = cat.isPublished;
+		categoryError = null;
+	}
+
+	async function handleSaveCategory(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		savingCategory = true;
+		categoryError = null;
+		try {
+			const isEdit = Boolean(editingCategory);
+			const endpoint =
+				isEdit && editingCategory ? `/api/categories/${editingCategory.id}` : '/api/categories';
+			const response = await fetch(endpoint, {
+				method: isEdit ? 'PATCH' : 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					name: catName.trim(),
+					slug: catSlug.trim() || undefined,
+					description: catDesc.trim(),
+					icon: catIcon,
+					accent: catAccent,
+					sortOrder: Math.max(0, Math.trunc(Number(catSortOrder) || 0)),
+					isPublished: catPublished
+				})
+			});
+			const result = (await response.json()) as ApiResponse<RentalCategory>;
+			if (!response.ok || !result.success || !result.data) {
+				categoryError = result.message || 'Gagal menyimpan kategori.';
+				return;
+			}
+			const saved = result.data;
+			if (isEdit) {
+				categories = categories.map((c) => (c.id === saved.id ? saved : c));
+			} else {
+				categories = [...categories, saved];
+			}
+			resetCategoryForm();
+			showToast(result.message || 'Kategori berhasil disimpan.');
+		} catch {
+			categoryError = 'Gangguan jaringan saat menyimpan kategori.';
+		} finally {
+			savingCategory = false;
+		}
+	}
+
+	async function handleDeleteCategory(cat: RentalCategory): Promise<void> {
+		savingCategory = true;
+		categoryError = null;
+		try {
+			const response = await fetch(`/api/categories/${cat.id}`, { method: 'DELETE' });
+			const result = (await response.json()) as ApiResponse<{ id: string }>;
+			if (!response.ok || !result.success) {
+				categoryError = result.message || 'Kategori gagal dihapus.';
+				return;
+			}
+			categories = categories.filter((c) => c.id !== cat.id);
+			if (editingCategory?.id === cat.id) resetCategoryForm();
+			if (categoryFilter === cat.id) categoryFilter = 'all';
+			showToast(result.message || 'Kategori berhasil dihapus.');
+		} catch {
+			categoryError = 'Gangguan jaringan saat menghapus kategori.';
+		} finally {
+			savingCategory = false;
+		}
+	}
 
 	let filteredItems = $derived.by(() => {
 		const q = search.trim().toLowerCase();
@@ -227,8 +343,8 @@
 			</h1>
 			<p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
 				{#if data.isSuperAdmin}
-					Atur katalog master serta harga &amp; ketersediaan stok berbeda untuk setiap cabang
-					(Bogor &amp; Depok).
+					Atur katalog master, kategori, serta harga &amp; ketersediaan stok berbeda untuk setiap
+					cabang aktif.
 				{:else}
 					Sesuaikan harga sewa harian, jumlah stok, dan ketersediaan barang khusus
 					{data.assignedBranch?.name ?? 'cabang Anda'}.
@@ -237,13 +353,25 @@
 		</div>
 
 		{#if data.isSuperAdmin}
-			<button
-				type="button"
-				onclick={openCreate}
-				class="inline-flex items-center justify-center rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
-			>
-				+ Tambah Barang Master
-			</button>
+			<div class="flex flex-wrap gap-2">
+				<button
+					type="button"
+					onclick={() => {
+						resetCategoryForm();
+						categoryModalOpen = true;
+					}}
+					class="inline-flex items-center justify-center rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-100 dark:border-white/20 dark:bg-black dark:text-white dark:hover:border-white dark:hover:bg-white/10"
+				>
+					Kelola Kategori ({categories.length})
+				</button>
+				<button
+					type="button"
+					onclick={openCreate}
+					class="inline-flex items-center justify-center rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+				>
+					+ Tambah Barang Master
+				</button>
+			</div>
 		{/if}
 	</header>
 
@@ -303,11 +431,11 @@
 				class="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:[color-scheme:dark] dark:focus:border-white"
 			>
 				<option value="all" class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
-					Semua Kategori ({data.categories.length})
+					Semua Kategori ({categories.length})
 				</option>
-				{#each data.categories as cat (cat.id)}
+				{#each categories as cat (cat.id)}
 					<option value={cat.id} class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
-						{cat.name}
+						{cat.name}{cat.isPublished ? '' : ' (Draft)'}
 					</option>
 				{/each}
 			</select>
@@ -496,13 +624,184 @@
 >
 	<CatalogItemForm
 		item={editingItem}
-		categories={data.categories}
+		{categories}
 		onSaved={handleSaved}
 		onCancel={() => {
 			modalOpen = false;
 			editingItem = null;
 		}}
 	/>
+</Modal>
+
+<Modal
+	open={categoryModalOpen}
+	title="Kelola Kategori Katalog"
+	subtitle="Tambah, edit, publikasikan, atau hapus kategori barang sewa dari database."
+	onClose={() => (categoryModalOpen = false)}
+>
+	<div class="space-y-5">
+		<form onsubmit={handleSaveCategory} class="space-y-3 rounded-2xl border border-neutral-200 bg-surface p-4 dark:border-white/15 dark:bg-black">
+			<div class="flex items-center justify-between">
+				<p class="text-xs font-bold text-neutral-950 dark:text-white">
+					{editingCategory ? `Edit Kategori: ${editingCategory.name}` : 'Tambah Kategori Baru'}
+				</p>
+				{#if editingCategory}
+					<button
+						type="button"
+						onclick={resetCategoryForm}
+						class="text-xs font-bold text-neutral-500 underline hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
+					>
+						+ Buat Baru
+					</button>
+				{/if}
+			</div>
+
+			{#if categoryError}
+				<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
+					{categoryError}
+				</div>
+			{/if}
+
+			<div class="grid gap-3 sm:grid-cols-2">
+				<div>
+					<label for="cm-name" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+						Nama Kategori *
+					</label>
+					<input
+						id="cm-name"
+						type="text"
+						required
+						minlength="2"
+						bind:value={catName}
+						placeholder="Proyektor & Visual"
+						class="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-[#0c0c0f] dark:text-white dark:focus:border-white"
+					/>
+				</div>
+				<div>
+					<label for="cm-slug" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+						Slug URL (opsional)
+					</label>
+					<input
+						id="cm-slug"
+						type="text"
+						bind:value={catSlug}
+						placeholder="otomatis-dari-nama"
+						class="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 font-mono text-xs text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-[#0c0c0f] dark:text-white dark:focus:border-white"
+					/>
+				</div>
+			</div>
+
+			<div>
+				<label for="cm-desc" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+					Deskripsi Singkat *
+				</label>
+				<input
+					id="cm-desc"
+					type="text"
+					required
+					minlength="3"
+					bind:value={catDesc}
+					placeholder="Ringkasan jenis barang dalam kategori ini..."
+					class="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-[#0c0c0f] dark:text-white dark:focus:border-white"
+				/>
+			</div>
+
+			<div class="grid gap-3 sm:grid-cols-3">
+				<div>
+					<label for="cm-icon" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+						Ikon
+					</label>
+					<select
+						id="cm-icon"
+						bind:value={catIcon}
+						class="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-950 dark:border-white/20 dark:bg-[#0c0c0f] dark:text-white dark:[color-scheme:dark]"
+					>
+						{#each CATEGORY_ICON_OPTIONS as opt (opt.value)}
+							<option value={opt.value}>{opt.label}</option>
+						{/each}
+					</select>
+				</div>
+				<div>
+					<label for="cm-accent" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+						Warna Aksen
+					</label>
+					<select
+						id="cm-accent"
+						bind:value={catAccent}
+						class="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-950 capitalize dark:border-white/20 dark:bg-[#0c0c0f] dark:text-white dark:[color-scheme:dark]"
+					>
+						{#each ALLOWED_CATEGORY_ACCENTS as acc (acc)}
+							<option value={acc}>{acc}</option>
+						{/each}
+					</select>
+				</div>
+				<div>
+					<label for="cm-order" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+						Urutan
+					</label>
+					<input
+						id="cm-order"
+						type="number"
+						min="0"
+						max="9999"
+						bind:value={catSortOrder}
+						class="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-950 dark:border-white/20 dark:bg-[#0c0c0f] dark:text-white"
+					/>
+				</div>
+			</div>
+
+			<div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+				<label class="flex cursor-pointer items-center gap-2 text-xs text-neutral-700 dark:text-neutral-200">
+					<input type="checkbox" bind:checked={catPublished} class="h-4 w-4 accent-neutral-950 dark:accent-white" />
+					<span>Publikasikan di Website</span>
+				</label>
+				<button
+					type="submit"
+					disabled={savingCategory}
+					class="rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+				>
+					{savingCategory ? 'Menyimpan...' : editingCategory ? 'Simpan Kategori' : '+ Tambah Kategori'}
+				</button>
+			</div>
+		</form>
+
+		<div class="max-h-72 space-y-2 overflow-y-auto pr-1">
+			{#each categories as cat (cat.id)}
+				<div class="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 text-xs dark:border-white/15 dark:bg-[#121216]">
+					<div class="min-w-0">
+						<div class="flex items-center gap-2">
+							<p class="truncate font-bold text-neutral-950 dark:text-white">{cat.name}</p>
+							<span
+								class="rounded-full px-2 py-0.5 text-[11px] font-bold {cat.isPublished
+									? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
+									: 'bg-neutral-100 text-neutral-500 dark:bg-white/10 dark:text-neutral-400'}"
+							>
+								{cat.isPublished ? 'Terbit' : 'Draft'}
+							</span>
+						</div>
+						<p class="truncate font-mono text-[11px] text-neutral-500">/{cat.slug} · urutan {cat.sortOrder}</p>
+					</div>
+					<div class="flex shrink-0 items-center gap-1.5">
+						<button
+							type="button"
+							onclick={() => startEditCategory(cat)}
+							class="rounded-full border border-neutral-300 px-3 py-1 text-xs font-bold text-neutral-700 hover:border-neutral-950 dark:border-white/20 dark:text-neutral-200"
+						>
+							Edit
+						</button>
+						<button
+							type="button"
+							disabled={savingCategory}
+							onclick={() => handleDeleteCategory(cat)}
+							class="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300"
+						>
+							Hapus
+						</button>
+					</div>
+				</div>
+			{/each}
+		</div>
+	</div>
 </Modal>
 
 <Modal

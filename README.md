@@ -54,9 +54,9 @@ Login Admin default (hasil `npm run db:seed`):
    npx wrangler secret put BETTER_AUTH_SECRET
    npx wrangler secret put BETTER_AUTH_URL
    ```
-5. Jalankan migrasi & deploy:
+5. Jalankan migrasi, seed (wajib atur `SEED_ADMIN_PASSWORD` di production), & deploy:
    ```bash
    npm run db:migrate
+   SEED_ADMIN_PASSWORD="ganti-password-kuat-anda" npm run db:seed
    npm run deploy
-   npm run db:seed
    ```

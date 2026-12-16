@@ -105,7 +105,7 @@
 			</p>
 			<p class="mt-2 truncate text-xl font-bold tracking-tight text-neutral-950 dark:text-white">
 				{data.isSuperAdmin
-					? `${data.branches.length} Cabang`
+					? `${data.branches.filter((b) => b.isActive).length} Cabang`
 					: (data.assignedBranch?.name ?? data.companyName)}
 			</p>
 			<a
@@ -158,7 +158,7 @@
 								{formatRupiah(br.totalRevenue)}
 							</p>
 							<p class="text-xs text-neutral-500 dark:text-neutral-400">
-								{br.orderCount} transaksi
+								Omzet Lunas · {br.orderCount} transaksi
 							</p>
 						</div>
 					</div>

@@ -128,6 +128,44 @@ export const companySocialLinksSchema = z
 		return cleaned;
 	});
 
+export const cmsFaqItemSchema = z.object({
+	q: z.string().trim().min(3, 'Pertanyaan FAQ minimal 3 karakter.').max(260),
+	a: z.string().trim().min(5, 'Jawaban FAQ minimal 5 karakter.').max(2000)
+});
+
+export const cmsRentalStepSchema = z.object({
+	num: z.string().trim().min(1).max(8),
+	title: z.string().trim().min(2).max(160),
+	desc: z.string().trim().min(5).max(800)
+});
+
+export const cmsDeliveryRegionSchema = z.object({
+	value: z.string().trim().min(2).max(64),
+	label: z.string().trim().min(2).max(80),
+	areas: z.string().trim().min(2).max(300)
+});
+
+export const cmsRentalTermSchema = z.object({
+	title: z.string().trim().min(2).max(160),
+	desc: z.string().trim().min(5).max(800)
+});
+
+export const cmsPointRulesSchema = z.object({
+	earnUnitIdr: z.number().int().min(1000).max(10_000_000).optional(),
+	valueIdr: z.number().int().min(100).max(1_000_000).optional(),
+	maxRedeemRatio: z.number().min(0.05).max(1).optional()
+});
+
+export const companyCmsConfigSchema = z.object({
+	faqs: z.array(cmsFaqItemSchema).max(25).optional(),
+	rentalSteps: z.array(cmsRentalStepSchema).max(10).optional(),
+	deliveryRegions: z.array(cmsDeliveryRegionSchema).max(30).optional(),
+	rentalTerms: z.array(cmsRentalTermSchema).max(20).optional(),
+	popularSearches: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+	infoSources: z.array(z.string().trim().min(1).max(60)).max(25).optional(),
+	pointRules: cmsPointRulesSchema.optional()
+});
+
 export const updateSettingsSchema = z.object({
 	companyName: z
 		.string()
@@ -159,6 +197,7 @@ export const updateSettingsSchema = z.object({
 	imageKey: z.string().trim().max(512).nullable().optional(),
 	imageUrl: mediaUrlSchema.nullable().optional(),
 	socialLinks: companySocialLinksSchema.default({}),
+	cmsConfig: companyCmsConfigSchema.optional(),
 	metaTitle: optionalNullableText(160, 'Meta title'),
 	metaDescription: optionalNullableText(320, 'Meta description')
 });
