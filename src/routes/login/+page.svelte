@@ -45,7 +45,11 @@
 					password
 				});
 				if (result.error) {
-					errorMessage = result.error.message || 'Email atau kata sandi tidak valid.';
+					errorMessage =
+						result.error.message ||
+						(result.error.status && result.error.status >= 500
+							? 'Server autentikasi sedang bermasalah. Coba beberapa saat lagi.'
+							: 'Email atau kata sandi tidak valid.');
 					return;
 				}
 

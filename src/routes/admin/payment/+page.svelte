@@ -126,7 +126,7 @@
 </script>
 
 <svelte:head>
-	<title>Pembayaran &amp; QRIS — Admin CMS</title>
+	<title>Pembayaran &amp; QRIS — Admin {data.companyName}</title>
 </svelte:head>
 
 <form onsubmit={handleSave} class="space-y-8">
@@ -182,7 +182,7 @@
 					id="pay-qris-merchant"
 					type="text"
 					bind:value={qrisMerchantName}
-					placeholder="Contoh: Adasewa Indonesia / Nama Toko QRIS Anda"
+					placeholder="Contoh: ADASEWA / Nama Toko QRIS Anda"
 					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				/>
 			</div>
@@ -342,7 +342,7 @@
 					id="pay-ewan"
 					type="text"
 					bind:value={ewalletHolder}
-					placeholder="Contoh: Adasewa.id"
+					placeholder="Contoh: ADASEWA"
 					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				/>
 			</div>

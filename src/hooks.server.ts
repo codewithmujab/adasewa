@@ -11,6 +11,32 @@ import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { createAuth } from '#lib/server/auth';
 import { createDb } from '#lib/server/db';
 
+function normalizeOrigin(raw?: string | null): string | undefined {
+	if (!raw) return undefined;
+	try {
+		return new URL(raw.trim()).origin;
+	} catch {
+		return undefined;
+	}
+}
+
+function getWwwSiblingOrigin(origin?: string): string | undefined {
+	if (!origin) return undefined;
+	try {
+		const parsed = new URL(origin);
+		if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+			return undefined;
+		}
+		const siblingHost = parsed.hostname.startsWith('www.')
+			? parsed.hostname.slice(4)
+			: `www.${parsed.hostname}`;
+		parsed.hostname = siblingHost;
+		return parsed.origin;
+	} catch {
+		return undefined;
+	}
+}
+
 function applySecurityHeaders(response: Response, protocol: string): void {
 	if (!response.headers.has('X-Content-Type-Options')) {
 		response.headers.set('X-Content-Type-Options', 'nosniff');
@@ -59,14 +85,22 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const db = createDb(databaseUrl, NEON_FETCH_ENDPOINT);
-	const configuredAuthUrl = BETTER_AUTH_URL?.trim();
-	const isLocalRequest =
-		event.url.hostname === 'localhost' || event.url.hostname === '127.0.0.1';
-	const authBaseUrl = configuredAuthUrl || requestOrigin;
+	const configuredOrigin = normalizeOrigin(BETTER_AUTH_URL);
+	// Di Cloudflare Workers, event.url.origin berasal dari routing DNS/Worker resmi (mis. https://adasewa.id).
+	// Memakai requestOrigin sebagai baseURL memastikan svelteKitHandler selalu cocok dengan domain aktif
+	// meski secret BETTER_AUTH_URL memakai www., workers.dev, atau memiliki trailing slash.
+	const authBaseUrl = requestOrigin || configuredOrigin || '';
+	const trustedOrigins = [
+		requestOrigin,
+		getWwwSiblingOrigin(requestOrigin),
+		configuredOrigin,
+		getWwwSiblingOrigin(configuredOrigin)
+	].filter((origin): origin is string => Boolean(origin));
+
 	const auth = createAuth(db, {
 		BETTER_AUTH_SECRET: betterAuthSecret,
 		BETTER_AUTH_URL: authBaseUrl,
-		REQUEST_ORIGIN: isLocalRequest ? requestOrigin : undefined
+		TRUSTED_ORIGINS: trustedOrigins
 	});
 
 	event.locals.db = db;

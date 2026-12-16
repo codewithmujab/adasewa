@@ -185,7 +185,7 @@
 </script>
 
 <svelte:head>
-	<title>Rekening Poin Penyewa — Admin CMS</title>
+	<title>Rekening Poin Penyewa — Admin {data.companyName}</title>
 </svelte:head>
 
 <div class="space-y-6">

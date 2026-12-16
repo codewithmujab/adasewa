@@ -296,7 +296,7 @@
 </script>
 
 <svelte:head>
-	<title>Transaksi &amp; Pengembalian — Admin CMS</title>
+	<title>Transaksi &amp; Pengembalian — Admin {data.companyName}</title>
 </svelte:head>
 
 <div class="space-y-6">

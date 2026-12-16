@@ -83,7 +83,7 @@ export const DEFAULT_MANUAL_PAYMENT: ResolvedManualPayment = {
 	bankAccountHolder: 'Adasewa Indonesia',
 	ewalletProvider: 'GoPay / OVO / DANA / ShopeePay',
 	ewalletNumber: '0857-7713-9748',
-	ewalletHolder: 'Adasewa.id',
+	ewalletHolder: 'ADASEWA',
 	qrisMerchantName: 'Adasewa Indonesia',
 	qrisImageKey: null,
 	qrisImageUrl: null,
@@ -131,7 +131,7 @@ export function getPaymentDestinationInfo(
 	branchAddress?: string | null
 ): PaymentDestinationInfo {
 	const mp = resolveManualPaymentConfig(settings);
-	const companyName = settings?.companyName || 'Adasewa.id';
+	const companyName = settings?.companyName || 'ADASEWA';
 
 	switch (methodId) {
 		case 'bank_transfer':
@@ -195,7 +195,7 @@ export function getPaymentInstruction(
 	branchAddress?: string | null
 ): string {
 	const mp = resolveManualPaymentConfig(settings);
-	const companyName = settings?.companyName || 'Adasewa.id';
+	const companyName = settings?.companyName || 'ADASEWA';
 
 	switch (methodId) {
 		case 'bank_transfer':

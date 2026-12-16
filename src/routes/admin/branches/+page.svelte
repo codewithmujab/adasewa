@@ -229,7 +229,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.isSuperAdmin ? 'Cabang & Kios' : 'Info Cabang & Kios'} — Admin CMS</title>
+	<title>{data.isSuperAdmin ? 'Cabang & Kios' : 'Info Cabang & Kios'} — Admin {data.companyName}</title>
 </svelte:head>
 
 <div class="space-y-6">

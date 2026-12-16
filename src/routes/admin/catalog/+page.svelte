@@ -323,7 +323,7 @@
 </script>
 
 <svelte:head>
-	<title>Katalog Barang Sewa — CMS</title>
+	<title>Katalog Barang Sewa — Admin {data.companyName}</title>
 </svelte:head>
 
 <div class="space-y-6">

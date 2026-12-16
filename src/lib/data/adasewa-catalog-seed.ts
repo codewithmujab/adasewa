@@ -1148,7 +1148,7 @@ const RAW_ITEMS: RawItemSpec[] = [
 		categorySlug: 'mainan-perlengkapan-anak',
 		name: kid.name,
 		shortDescription: kid.short,
-		description: `${kid.short}\n\nSeluruh perlengkapan dan mainan anak di Adasewa.id dibersihkan dan disanitasi sebelum dikirim sehingga higienis serta aman untuk buah hati Anda. Hemat tanpa perlu membeli mahal untuk masa pakai yang singkat.`,
+		description: `${kid.short}\n\nSeluruh perlengkapan dan mainan anak di ADASEWA dibersihkan dan disanitasi sebelum dikirim sehingga higienis serta aman untuk buah hati Anda. Hemat tanpa perlu membeli mahal untuk masa pakai yang singkat.`,
 		specs: [
 			{ label: 'Rekomendasi Usia', value: kid.age },
 			{ label: 'Kebersihan', value: 'Dibersihkan & disanitasi sebelum serah terima' },
@@ -1377,7 +1377,7 @@ export const ADASEWA_ITEMS: SeedItemDef[] = RAW_ITEMS.map((item, idx) => {
 		shortDescription: item.shortDescription,
 		description:
 			item.description ??
-			`${item.shortDescription}\n\nUnit selalu diperiksa kelayakan dan fungsinya sebelum serah terima. Tersedia layanan antar-jemput (delivery) untuk wilayah DKI Jakarta, Jawa Barat, Jawa Tengah, dan D.I. Yogyakarta, atau ambil langsung di kios Adasewa.id.`,
+			`${item.shortDescription}\n\nUnit selalu diperiksa kelayakan dan fungsinya sebelum serah terima. Tersedia layanan antar-jemput (delivery) untuk wilayah DKI Jakarta, Jawa Barat, Jawa Tengah, dan D.I. Yogyakarta, atau ambil langsung di kios ADASEWA.`,
 		specs: item.specs,
 		includes: item.includes,
 		variants: item.variants ?? [],

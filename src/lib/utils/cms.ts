@@ -78,7 +78,7 @@ export const DEFAULT_POPULAR_SEARCHES: string[] = [
 	'Toga Wisuda'
 ];
 
-export function getDefaultRentalSteps(companyName = 'Adasewa.id'): CmsRentalStep[] {
+export function getDefaultRentalSteps(companyName = 'ADASEWA'): CmsRentalStep[] {
 	return [
 		{
 			num: '01',
@@ -124,7 +124,7 @@ export function getDefaultRentalTerms(): CmsRentalTerm[] {
 	];
 }
 
-export function getDefaultFaqs(companyName = 'Adasewa.id'): CmsFaqItem[] {
+export function getDefaultFaqs(companyName = 'ADASEWA'): CmsFaqItem[] {
 	return [
 		{
 			q: 'Bagaimana cara menghitung total biaya sebelum memesan?',
@@ -179,7 +179,7 @@ export function resolvePointRules(
 export function resolveCmsConfig(
 	settings?: Pick<CompanySettings, 'companyName' | 'cmsConfig'> | null
 ): ResolvedCmsConfig {
-	const companyName = settings?.companyName || 'Adasewa.id';
+	const companyName = settings?.companyName || 'ADASEWA';
 	const raw: CompanyCmsConfig = settings?.cmsConfig ?? {};
 
 	return {

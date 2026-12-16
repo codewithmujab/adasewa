@@ -117,7 +117,7 @@
 </script>
 
 <svelte:head>
-	<title>Kelola Layanan — CMS</title>
+	<title>Kelola Layanan — Admin {data.companyName}</title>
 </svelte:head>
 
 <div class="space-y-6">

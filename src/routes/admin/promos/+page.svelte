@@ -227,7 +227,7 @@
 </script>
 
 <svelte:head>
-	<title>Promo &amp; Diskon — Admin CMS</title>
+	<title>Promo &amp; Diskon — Admin {data.companyName}</title>
 </svelte:head>
 
 <div class="space-y-6">

@@ -120,7 +120,7 @@
 </script>
 
 <svelte:head>
-	<title>Kelola Portofolio — CMS</title>
+	<title>Kelola Portofolio — Admin {data.companyName}</title>
 </svelte:head>
 
 <div class="space-y-6">

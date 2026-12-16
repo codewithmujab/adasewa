@@ -235,7 +235,7 @@
 </script>
 
 <svelte:head>
-	<title>Pengaturan Perusahaan — CMS</title>
+	<title>Pengaturan Perusahaan — Admin {data.companyName}</title>
 </svelte:head>
 
 <form onsubmit={handleSubmit} class="space-y-8">
@@ -638,7 +638,7 @@
 					id="st-mp-ewan"
 					type="text"
 					bind:value={mpEwalletHolder}
-					placeholder="Contoh: Adasewa.id"
+					placeholder="Contoh: ADASEWA"
 					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 				/>
 			</div>
@@ -931,7 +931,7 @@
 				id="st-meta-title"
 				type="text"
 				bind:value={metaTitle}
-				placeholder="Adasewa.id — Pusat Sewa Barang Terlengkap"
+				placeholder="ADASEWA — Pusat Sewa Barang Terlengkap"
 				class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 			/>
 		</div>

@@ -38,19 +38,19 @@ const sql = neon(databaseUrl);
 const db = drizzle(sql, { schema });
 
 async function seed(): Promise<void> {
-	console.log('Memulai proses seeding database Adasewa.id...');
+	console.log('Memulai proses seeding database ADASEWA...');
 
-	// 1. Seed Company Settings (Adasewa.id)
+	// 1. Seed Company Settings (ADASEWA)
 	await db
 		.insert(schema.companySettings)
 		.values({
 			id: 'default',
-			companyName: 'Adasewa.id',
+			companyName: 'ADASEWA',
 			tagline: 'Pusat Sewa Barang Terlengkap untuk Acara, Bisnis & Kebutuhan Harian.',
 			aboutShort:
 				'Lebih dari 135 jenis barang siap sewa — mulai dari proyektor, sound system, kamera, laptop ROG, genset, kendaraan, hingga perlengkapan bayi & toga wisuda. Melayani delivery DKI Jakarta, Jawa Barat, Jawa Tengah & DIY atau ambil langsung di kios.',
 			aboutFull:
-				'Adasewa.id adalah pusat penyewaan barang terlengkap yang hadir untuk mempermudah kebutuhan acara, operasional bisnis, produksi kreatif, perjalanan, hingga keperluan keluarga tanpa harus membeli aset mahal.\n\nKami menyediakan lebih dari 135 jenis unit terawat lintas 10 kategori utama — mulai dari proyektor 2.600 hingga 10.000 lumens, TV LED hingga 85 inch, videotron, sound system hingga 20.000 watt, paket live streaming multi-kamera, gadget flagship iPhone & Laptop ROG, genset & lighting panggung, alat musik, kendaraan, perlengkapan bayi, alat camping, hingga toga wisuda.\n\nSeluruh unit dicek fungsinya sebelum serah terima. Anda dapat memilih layanan antar-jemput (delivery) ke wilayah DKI Jakarta, Jawa Barat, Jawa Tengah, dan D.I. Yogyakarta, atau ambil langsung di kios kami dengan proses pemesanan yang cepat dan transparan.',
+				'ADASEWA adalah pusat penyewaan barang terlengkap yang hadir untuk mempermudah kebutuhan acara, operasional bisnis, produksi kreatif, perjalanan, hingga keperluan keluarga tanpa harus membeli aset mahal.\n\nKami menyediakan lebih dari 135 jenis unit terawat lintas 10 kategori utama — mulai dari proyektor 2.600 hingga 10.000 lumens, TV LED hingga 85 inch, videotron, sound system hingga 20.000 watt, paket live streaming multi-kamera, gadget flagship iPhone & Laptop ROG, genset & lighting panggung, alat musik, kendaraan, perlengkapan bayi, alat camping, hingga toga wisuda.\n\nSeluruh unit dicek fungsinya sebelum serah terima. Anda dapat memilih layanan antar-jemput (delivery) ke wilayah DKI Jakarta, Jawa Barat, Jawa Tengah, dan D.I. Yogyakarta, atau ambil langsung di kios kami dengan proses pemesanan yang cepat dan transparan.',
 			vision:
 				'Menjadi pusat penyewaan barang paling lengkap, mudah diakses, dan tepercaya bagi individu, kampus, EO, maupun perusahaan di Indonesia.',
 			mission:
@@ -69,22 +69,22 @@ async function seed(): Promise<void> {
 					bankAccountHolder: 'Adasewa Indonesia',
 					ewalletProvider: 'GoPay / OVO / DANA / ShopeePay',
 					ewalletNumber: '0857-7713-9748',
-					ewalletHolder: 'Adasewa.id',
-					qrisMerchantName: 'Adasewa Indonesia',
+					ewalletHolder: 'ADASEWA',
+					qrisMerchantName: 'ADASEWA',
 					paymentNote:
 						'Lampirkan foto atau screenshot bukti pembayaran di WhatsApp agar admin dapat segera mengecek dan memverifikasi pesanan Anda.'
 				}
 			},
 			cmsConfig: {
-				faqs: getDefaultFaqs('Adasewa.id'),
-				rentalSteps: getDefaultRentalSteps('Adasewa.id'),
+				faqs: getDefaultFaqs('ADASEWA'),
+				rentalSteps: getDefaultRentalSteps('ADASEWA'),
 				deliveryRegions: DEFAULT_DELIVERY_REGIONS,
 				rentalTerms: getDefaultRentalTerms(),
 				popularSearches: DEFAULT_POPULAR_SEARCHES,
 				infoSources: DEFAULT_INFO_SOURCES,
 				pointRules: DEFAULT_POINT_RULES
 			},
-			metaTitle: 'Adasewa.id — Pusat Sewa Barang Terlengkap | Delivery DKI, Jabar, Jateng & DIY',
+			metaTitle: 'ADASEWA — Pusat Sewa Barang Terlengkap | Delivery DKI, Jabar, Jateng & DIY',
 			metaDescription:
 				'Pusat sewa 135+ jenis barang: proyektor, sound system, TV LED, kamera, streaming, iPhone, laptop ROG, genset, mobil, motor, mainan anak, camping & toga wisuda. Delivery DKI–Jabar–Jateng–DIY.'
 		})
@@ -338,7 +338,7 @@ async function seed(): Promise<void> {
 			summary:
 				'Pengadaan terpadu proyektor 5500 lumens, screen 94 inch, sound system 5000 watt, dan paket streaming 3 kamera untuk peserta hybrid.',
 			content:
-				'Kebutuhan acara seminar hybrid memerlukan kejelasan visual di dalam aula sekaligus kualitas siaran yang jernih bagi peserta daring.\n\nTim Adasewa.id menyiapkan proyektor 5500 lumens, layar proyektor, sound system 5000 watt, mikrofon wireless, serta paket live streaming 3 kamera dengan pengujian pra-acara agar seluruh sesi berjalan mulus tanpa kendala teknis.',
+				'Kebutuhan acara seminar hybrid memerlukan kejelasan visual di dalam aula sekaligus kualitas siaran yang jernih bagi peserta daring.\n\nTim ADASEWA menyiapkan proyektor 5500 lumens, layar proyektor, sound system 5000 watt, mikrofon wireless, serta paket live streaming 3 kamera dengan pengujian pra-acara agar seluruh sesi berjalan mulus tanpa kendala teknis.',
 			projectUrl: null,
 			completedAt: new Date('2026-09-12T00:00:00Z'),
 			serviceId: eventService?.id ?? null,
@@ -354,7 +354,7 @@ async function seed(): Promise<void> {
 			summary:
 				'Kombinasi tata cahaya panggung Lighting Pro Set, Misty Fan Krisbow, Genset 10.000W, dan Video Booth 360° dalam satu pengantaran.',
 			content:
-				'Menyewa seluruh perlengkapan acara dari satu penyedia memudahkan koordinasi pengiriman dan pemasangan di venue outdoor.\n\nAdasewa.id mengantarkan paket lengkap mulai dari genset cadangan, kipas embun penyejuk area tamu, lighting panggung, hingga Video Booth 360° yang menjadi favorit para tamu.',
+				'Menyewa seluruh perlengkapan acara dari satu penyedia memudahkan koordinasi pengiriman dan pemasangan di venue outdoor.\n\nADASEWA mengantarkan paket lengkap mulai dari genset cadangan, kipas embun penyejuk area tamu, lighting panggung, hingga Video Booth 360° yang menjadi favorit para tamu.',
 			projectUrl: null,
 			completedAt: new Date('2026-08-20T00:00:00Z'),
 			serviceId: streamService?.id ?? null,
@@ -377,7 +377,7 @@ async function seed(): Promise<void> {
 			code: 'SEWABARU10',
 			title: 'Diskon 10% Semua Barang',
 			description:
-				'Berlaku untuk seluruh kategori barang sewa Adasewa.id dengan potongan maksimal Rp 150.000.',
+				'Berlaku untuk seluruh kategori barang sewa ADASEWA dengan potongan maksimal Rp 150.000.',
 			discountType: 'percentage',
 			discountValue: 10,
 			maxDiscountAmount: 150000,
@@ -463,7 +463,7 @@ async function seed(): Promise<void> {
 
 	const staffAccounts = [
 		{
-			name: 'Owner Adasewa.id',
+			name: 'Owner ADASEWA',
 			email: 'admin@adasewa.id',
 			role: 'admin',
 			branchId: null as string | null
@@ -526,7 +526,7 @@ async function seed(): Promise<void> {
 	const [totalUserRow] = await db.select({ total: count() }).from(schema.user);
 	console.log(`Total user di DB: ${Number(totalUserRow?.total ?? 0)}`);
 
-	console.log('Seeding Adasewa.id selesai!');
+	console.log('Seeding ADASEWA selesai!');
 }
 
 seed().catch((err) => {

@@ -9,6 +9,7 @@ export interface AuthEnv {
 	BETTER_AUTH_SECRET: string;
 	BETTER_AUTH_URL: string;
 	REQUEST_ORIGIN?: string;
+	TRUSTED_ORIGINS?: string[];
 }
 
 /**
@@ -24,16 +25,17 @@ export function createAuth(db: Database, env: AuthEnv) {
 		throw new Error('BETTER_AUTH_URL diperlukan untuk menginisialisasi Better Auth.');
 	}
 
+	const normalizedBaseUrl = env.BETTER_AUTH_URL.trim().replace(/\/+$/, '');
 	const trustedOrigins = Array.from(
 		new Set(
-			[env.BETTER_AUTH_URL, env.REQUEST_ORIGIN].filter(
-				(origin): origin is string => typeof origin === 'string' && origin.length > 0
-			)
+			[normalizedBaseUrl, env.REQUEST_ORIGIN, ...(env.TRUSTED_ORIGINS ?? [])]
+				.filter((origin): origin is string => typeof origin === 'string' && origin.trim().length > 0)
+				.map((origin) => origin.trim().replace(/\/+$/, ''))
 		)
 	);
 
 	return betterAuth({
-		baseURL: env.BETTER_AUTH_URL,
+		baseURL: normalizedBaseUrl,
 		secret: env.BETTER_AUTH_SECRET,
 		trustedOrigins,
 		database: drizzleAdapter(db, {
