@@ -109,14 +109,14 @@
 				<a
 					href={item.href}
 					onclick={onNavigate}
-					class="flex items-center justify-between rounded-full px-4 py-2.5 text-sm transition {isActive(
+					class="flex items-center justify-between rounded-full px-4 py-2.5 text-[13.5px] whitespace-nowrap transition {isActive(
 						item.href,
 						item.exact
 					)
-						? 'bg-neutral-950 font-bold text-white dark:bg-white dark:text-black'
+						? 'bg-neutral-950 font-semibold text-white dark:bg-white dark:text-black'
 						: 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white'}"
 				>
-					<span>{item.label}</span>
+					<span class="truncate">{item.label}</span>
 				</a>
 			{/each}
 		</nav>

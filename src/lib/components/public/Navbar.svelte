@@ -53,36 +53,36 @@
 	class="sticky top-0 z-40 bg-surface/85 px-4 pt-3.5 pb-2 backdrop-blur-xl sm:px-6 dark:bg-black/80 print:hidden"
 >
 	<div
-		class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 rounded-full border border-neutral-200/90 bg-white/95 px-4 shadow-lg shadow-neutral-950/[0.06] sm:px-6 dark:border-white/15 dark:bg-[#0b0b0e]/95 dark:shadow-2xl dark:shadow-black/70"
+		class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 rounded-full border border-neutral-200/90 bg-white/95 px-3.5 shadow-lg shadow-neutral-950/[0.06] sm:px-5 lg:gap-3 xl:max-w-7xl dark:border-white/15 dark:bg-[#0b0b0e]/95 dark:shadow-2xl dark:shadow-black/70"
 	>
-		<div class="flex items-center gap-3">
+		<div class="flex shrink-0 items-center gap-2.5 xl:gap-3">
 			<a
 				href="/"
-				class="flex items-center gap-2.5 text-sm font-bold tracking-tight text-neutral-950 dark:text-white"
+				class="flex shrink-0 items-center gap-2.5 text-sm font-bold tracking-tight text-neutral-950 dark:text-white"
 				onclick={() => (mobileOpen = false)}
 			>
 				<img
 					src={settings.logoUrl || '/logo-adasewa.jpg'}
 					alt={settings.companyName}
-					class="h-9 w-9 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-2 dark:ring-white/25"
+					class="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-2 dark:ring-white/25"
 				/>
-				<div class="flex flex-col leading-tight">
+				<div class="flex flex-col leading-tight whitespace-nowrap">
 					<span class="text-sm font-bold">{settings.companyName}</span>
-					<span class="text-xs font-normal text-neutral-500 dark:text-neutral-400">
+					<span class="text-[11px] font-normal text-neutral-500 dark:text-neutral-400">
 						Pusat Sewa Barang
 					</span>
 				</div>
 			</a>
 
-			<!-- Pemilih Cabang Cepat (Bogor / Depok) -->
+			<!-- Pemilih Cabang Cepat -->
 			{#if branches.length > 0}
-				<div class="hidden items-center sm:flex">
+				<div class="hidden shrink-0 items-center sm:flex">
 					<label for="nav-branch-select" class="sr-only">Pilih cabang penyewaan</label>
 					<select
 						id="nav-branch-select"
 						value={activeBranchId}
 						onchange={(e) => handleBranchChange(e.currentTarget.value)}
-						class="rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-sm font-medium text-neutral-900 transition hover:border-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:border-white/40 dark:focus:border-white"
+						class="max-w-[165px] truncate rounded-full border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-medium text-neutral-900 transition hover:border-neutral-400 focus:border-neutral-950 focus:outline-none xl:max-w-[185px] xl:text-[13px] dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:border-white/40 dark:focus:border-white"
 					>
 						{#each branches as br (br.id)}
 							<option value={br.id} class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-white">
@@ -94,11 +94,11 @@
 			{/if}
 		</div>
 
-		<nav aria-label="Navigasi utama" class="hidden items-center gap-1 lg:flex">
+		<nav aria-label="Navigasi utama" class="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1">
 			{#each navItems as item (item.href)}
 				<a
 					href={item.href}
-					class="rounded-full px-3.5 py-1.5 text-sm transition {isActive(item.href)
+					class="shrink-0 rounded-full px-2.5 py-1.5 text-[13px] whitespace-nowrap transition xl:px-3.5 xl:text-sm {isActive(item.href)
 						? 'bg-neutral-950 font-semibold text-white dark:bg-white dark:text-black'
 						: 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white'}"
 				>
@@ -107,17 +107,17 @@
 			{/each}
 		</nav>
 
-		<div class="flex items-center gap-2">
+		<div class="flex shrink-0 items-center gap-1.5 xl:gap-2">
 			<ThemeToggle variant="icon" />
 
 			<button
 				type="button"
 				onclick={() => rentalCart.openDrawer()}
 				aria-label="Buka keranjang sewa"
-				class="relative inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-sm font-medium text-neutral-900 transition hover:border-neutral-950 dark:border-white/20 dark:bg-white/[0.07] dark:text-white dark:hover:border-white/45 dark:hover:bg-white/15"
+				class="relative inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-neutral-900 transition hover:border-neutral-950 xl:gap-2 xl:px-3.5 xl:py-2 xl:text-sm dark:border-white/20 dark:bg-white/[0.07] dark:text-white dark:hover:border-white/45 dark:hover:bg-white/15"
 			>
 				<svg
-					class="h-4 w-4"
+					class="h-4 w-4 shrink-0"
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
@@ -132,7 +132,7 @@
 					<circle cx="9.5" cy="20" r="1.25" />
 					<circle cx="17.5" cy="20" r="1.25" />
 				</svg>
-				<span class="hidden sm:inline">Keranjang</span>
+				<span class="hidden sm:inline lg:hidden xl:inline">Keranjang</span>
 				{#if rentalCart.totalUnits > 0}
 					<span
 						class="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-xs font-bold text-white dark:bg-emerald-500 dark:text-black"
@@ -142,26 +142,26 @@
 				{/if}
 			</button>
 
-			<div class="hidden items-center gap-2 lg:flex">
+			<div class="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2">
 				{#if isAuthenticated && currentUser}
 					<a
 						href="/akun#rekening-poin"
 						title="Rekening Poin Sewa Anda"
-						class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:border-amber-400 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:border-amber-300"
+						class="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-amber-800 transition hover:border-amber-400 xl:px-3 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:border-amber-300"
 					>
 						<span aria-hidden="true">★</span>
 						<span>{currentUser.pointBalance} Poin</span>
 					</a>
 					<a
 						href="/akun"
-						class="rounded-full bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+						class="shrink-0 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-neutral-800 xl:px-4 xl:py-2 xl:text-sm dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 					>
 						Pesanan Saya
 					</a>
 					{#if isStaff}
 						<a
 							href="/admin"
-							class="rounded-full border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
+							class="shrink-0 rounded-full border border-neutral-200 px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 xl:px-3.5 xl:py-2 xl:text-sm dark:border-white/20 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
 						>
 							Admin
 						</a>
@@ -169,7 +169,7 @@
 				{:else}
 					<a
 						href="/login"
-						class="rounded-full bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+						class="shrink-0 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-neutral-800 xl:px-4 xl:py-2 xl:text-sm dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 					>
 						Masuk / Daftar
 					</a>
