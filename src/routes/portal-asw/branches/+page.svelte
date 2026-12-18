@@ -835,7 +835,7 @@
 					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 				/>
 				<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-					Hanya Super Admin yang dapat menentukan target income cabang (contoh: 50jt Epic, 500jt Legend, 1M Glory).
+					Hanya Super Admin yang dapat menentukan target income cabang (contoh: 50jt Epic, 250jt Mytic, 500jt Legend, 1M Glory).
 				</p>
 			</div>
 
@@ -1125,7 +1125,7 @@
 				<div class="mt-2 flex flex-wrap gap-1.5">
 					{#each [
 						{ label: '50 jt (Epic)', amount: 50_000_000 },
-						{ label: '250 jt (Legend)', amount: 250_000_000 },
+						{ label: '250 jt (Mytic)', amount: 250_000_000 },
 						{ label: '500 jt (Legend)', amount: 500_000_000 },
 						{ label: '1 M (Glory)', amount: 1_000_000_000 }
 					] as preset (preset.amount)}

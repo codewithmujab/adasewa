@@ -166,9 +166,15 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 	}
 
 	const input = adminValidation.data;
-	if (existing.orderStatus === 'returned' && input.orderStatus === 'cancelled') {
+	if (existing.orderStatus === 'returned' && input.orderStatus && input.orderStatus !== 'returned') {
 		return apiError(
-			'Pesanan yang sudah selesai dikembalikan tidak dapat dibatalkan. Gunakan status pembayaran Refund bila perlu.',
+			'Pesanan yang sudah selesai dikembalikan tidak dapat diubah kembali ke status aktif atau dibatalkan. Gunakan status pembayaran Refund bila perlu.',
+			{ status: 400 }
+		);
+	}
+	if (existing.orderStatus === 'cancelled' && input.orderStatus && input.orderStatus !== 'cancelled') {
+		return apiError(
+			'Pesanan yang sudah dibatalkan tidak dapat diaktifkan kembali karena stok, poin, dan promo sudah dikembalikan. Silakan buat pesanan baru.',
 			{ status: 400 }
 		);
 	}

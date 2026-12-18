@@ -1,7 +1,7 @@
 import { BETTER_AUTH_SECRET, BETTER_AUTH_URL } from '$app/env/private';
 import { eq } from 'drizzle-orm';
 import { verifyRegisterOtpSchema } from '#lib/schemas/auth-otp';
-import { apiError, apiSuccess, formatZodErrors, parseJsonBody } from '#lib/server/api/response';
+import { apiError, apiSuccess, formatZodErrors, getPgErrorCode, parseJsonBody } from '#lib/server/api/response';
 import { createAuth } from '#lib/server/auth';
 import { user } from '#lib/server/db/schema';
 import { checkRateLimit, getClientIp } from '#lib/server/rate-limit';
@@ -12,6 +12,22 @@ function normalizeOrigin(raw?: string | null): string | undefined {
 	if (!raw) return undefined;
 	try {
 		return new URL(raw.trim()).origin;
+	} catch {
+		return undefined;
+	}
+}
+
+function getWwwSiblingOrigin(origin?: string): string | undefined {
+	if (!origin) return undefined;
+	try {
+		const parsed = new URL(origin);
+		if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+			return undefined;
+		}
+		parsed.hostname = parsed.hostname.startsWith('www.')
+			? parsed.hostname.slice(4)
+			: `www.${parsed.hostname}`;
+		return parsed.origin;
 	} catch {
 		return undefined;
 	}
@@ -85,7 +101,12 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 	const requestOrigin = url.origin;
 	const configuredOrigin = normalizeOrigin(BETTER_AUTH_URL);
 	const authBaseUrl = requestOrigin || configuredOrigin || '';
-	const trustedOrigins = [requestOrigin, configuredOrigin].filter((o): o is string => Boolean(o));
+	const trustedOrigins = [
+		requestOrigin,
+		getWwwSiblingOrigin(requestOrigin),
+		configuredOrigin,
+		getWwwSiblingOrigin(configuredOrigin)
+	].filter((o): o is string => Boolean(o));
 
 	try {
 		const signUpAuth = createAuth(locals.db, {
@@ -131,6 +152,11 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			}
 		);
 	} catch (error: unknown) {
+		if (getPgErrorCode(error) === '23505') {
+			return apiError('Email ini sudah terdaftar. Silakan masuk menggunakan akun Anda.', {
+				status: 409
+			});
+		}
 		console.error('[POST /api/register-otp/verify] Sign-up error:', error);
 		return apiError('Gagal menyelesaikan pendaftaran akun. Coba lagi beberapa saat.', {
 			status: 500

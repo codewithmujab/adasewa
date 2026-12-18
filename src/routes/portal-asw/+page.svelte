@@ -266,7 +266,7 @@
 						{/if}
 					</div>
 
-					<div class="mt-4 grid grid-cols-3 gap-2 border-t border-neutral-200/80 pt-3 dark:border-white/10">
+					<div class="mt-4 grid grid-cols-2 gap-2 border-t border-neutral-200/80 pt-3 sm:grid-cols-4 dark:border-white/10">
 						{#each ADMIN_BRANCH_LEVEL_TIERS as tier (tier.key)}
 							<div
 								class="rounded-xl border px-2.5 py-2 text-center {lvl.key === tier.key
@@ -391,7 +391,7 @@
 						Performa, Level Admin &amp; Target Income Per Cabang ({data.selectedYear})
 					</h2>
 					<p class="text-xs text-neutral-500 dark:text-neutral-400">
-						Level otomatis: Epic (1–50jt) · Legend (50–500jt) · Glory (500jt–1M) / tahun.
+						Level otomatis: Epic (0–50jt) · Mytic (50–250jt) · Legend (250–500jt) · Glory (500jt–1M) / tahun.
 					</p>
 				</div>
 				<div class="flex flex-wrap items-center gap-2">
@@ -650,7 +650,7 @@
 				<div class="mt-2 flex flex-wrap gap-1.5">
 					{#each [
 						{ label: '50 jt (Epic)', amount: 50_000_000 },
-						{ label: '250 jt (Legend)', amount: 250_000_000 },
+						{ label: '250 jt (Mytic)', amount: 250_000_000 },
 						{ label: '500 jt (Legend)', amount: 500_000_000 },
 						{ label: '1 M (Glory)', amount: 1_000_000_000 }
 					] as preset (preset.amount)}

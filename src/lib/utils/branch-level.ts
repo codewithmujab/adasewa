@@ -1,4 +1,4 @@
-export type AdminBranchLevelKey = 'starter' | 'epic' | 'legend' | 'glory';
+export type AdminBranchLevelKey = 'epic' | 'mytic' | 'legend' | 'glory';
 
 export interface AdminBranchLevelTier {
 	key: AdminBranchLevelKey;
@@ -16,8 +16,8 @@ export const ADMIN_BRANCH_LEVEL_TIERS: readonly AdminBranchLevelTier[] = [
 	{
 		key: 'epic',
 		label: 'Epic',
-		shortRange: 'Rp1 jt – Rp50 jt / tahun',
-		minIncome: 1_000_000,
+		shortRange: 'Rp0 – Rp50 jt / tahun',
+		minIncome: 0,
 		maxIncome: 50_000_000,
 		badgeClass:
 			'border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-200',
@@ -26,10 +26,22 @@ export const ADMIN_BRANCH_LEVEL_TIERS: readonly AdminBranchLevelTier[] = [
 		accentTextClass: 'text-violet-700 dark:text-violet-300'
 	},
 	{
+		key: 'mytic',
+		label: 'Mytic',
+		shortRange: 'Rp50 jt – Rp250 jt / tahun',
+		minIncome: 50_000_000,
+		maxIncome: 250_000_000,
+		badgeClass:
+			'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200',
+		cardBorderClass: 'border-sky-300/80 dark:border-sky-400/35',
+		barClass: 'bg-sky-600 dark:bg-sky-400',
+		accentTextClass: 'text-sky-700 dark:text-sky-300'
+	},
+	{
 		key: 'legend',
 		label: 'Legend',
-		shortRange: 'Rp50 jt – Rp500 jt / tahun',
-		minIncome: 50_000_000,
+		shortRange: 'Rp250 jt – Rp500 jt / tahun',
+		minIncome: 250_000_000,
 		maxIncome: 500_000_000,
 		badgeClass:
 			'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200',
@@ -51,19 +63,6 @@ export const ADMIN_BRANCH_LEVEL_TIERS: readonly AdminBranchLevelTier[] = [
 	}
 ] as const;
 
-const STARTER_LEVEL_TIER: AdminBranchLevelTier = {
-	key: 'starter',
-	label: 'Starter',
-	shortRange: '< Rp1 jt / tahun',
-	minIncome: 0,
-	maxIncome: 1_000_000,
-	badgeClass:
-		'border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-white/20 dark:bg-white/10 dark:text-neutral-200',
-	cardBorderClass: 'border-neutral-200/90 dark:border-white/15',
-	barClass: 'bg-neutral-900 dark:bg-white',
-	accentTextClass: 'text-neutral-700 dark:text-neutral-300'
-};
-
 export interface ResolvedBranchLevel {
 	key: AdminBranchLevelKey;
 	label: string;
@@ -83,9 +82,12 @@ export interface ResolvedBranchLevel {
 
 export function resolveBranchLevel(annualIncome: number): ResolvedBranchLevel {
 	const safeIncome = Math.max(0, Math.trunc(Number(annualIncome) || 0));
+	const epic = ADMIN_BRANCH_LEVEL_TIERS[0]!;
+	const mytic = ADMIN_BRANCH_LEVEL_TIERS[1]!;
+	const legend = ADMIN_BRANCH_LEVEL_TIERS[2]!;
+	const glory = ADMIN_BRANCH_LEVEL_TIERS[3]!;
 
-	if (safeIncome >= 500_000_000) {
-		const glory = ADMIN_BRANCH_LEVEL_TIERS[2]!;
+	if (safeIncome >= glory.minIncome) {
 		const span = glory.maxIncome - glory.minIncome;
 		const progress = Math.min(100, Math.round(((safeIncome - glory.minIncome) / span) * 100));
 		return {
@@ -98,9 +100,7 @@ export function resolveBranchLevel(annualIncome: number): ResolvedBranchLevel {
 		};
 	}
 
-	if (safeIncome >= 50_000_000) {
-		const legend = ADMIN_BRANCH_LEVEL_TIERS[1]!;
-		const glory = ADMIN_BRANCH_LEVEL_TIERS[2]!;
+	if (safeIncome >= legend.minIncome) {
 		const span = glory.minIncome - legend.minIncome;
 		const progress = Math.min(100, Math.round(((safeIncome - legend.minIncome) / span) * 100));
 		return {
@@ -113,13 +113,11 @@ export function resolveBranchLevel(annualIncome: number): ResolvedBranchLevel {
 		};
 	}
 
-	if (safeIncome >= 1_000_000) {
-		const epic = ADMIN_BRANCH_LEVEL_TIERS[0]!;
-		const legend = ADMIN_BRANCH_LEVEL_TIERS[1]!;
-		const span = legend.minIncome - epic.minIncome;
-		const progress = Math.min(100, Math.round(((safeIncome - epic.minIncome) / span) * 100));
+	if (safeIncome >= mytic.minIncome) {
+		const span = legend.minIncome - mytic.minIncome;
+		const progress = Math.min(100, Math.round(((safeIncome - mytic.minIncome) / span) * 100));
 		return {
-			...epic,
+			...mytic,
 			annualIncome: safeIncome,
 			nextLevelLabel: legend.label,
 			nextLevelMinIncome: legend.minIncome,
@@ -128,14 +126,14 @@ export function resolveBranchLevel(annualIncome: number): ResolvedBranchLevel {
 		};
 	}
 
-	const epic = ADMIN_BRANCH_LEVEL_TIERS[0]!;
-	const progress = Math.min(100, Math.round((safeIncome / epic.minIncome) * 100));
+	const span = mytic.minIncome - epic.minIncome;
+	const progress = Math.min(100, Math.round(((safeIncome - epic.minIncome) / span) * 100));
 	return {
-		...STARTER_LEVEL_TIER,
+		...epic,
 		annualIncome: safeIncome,
-		nextLevelLabel: epic.label,
-		nextLevelMinIncome: epic.minIncome,
-		remainingToNext: Math.max(0, epic.minIncome - safeIncome),
+		nextLevelLabel: mytic.label,
+		nextLevelMinIncome: mytic.minIncome,
+		remainingToNext: Math.max(0, mytic.minIncome - safeIncome),
 		tierProgressPercent: progress
 	};
 }

@@ -9,6 +9,7 @@ import {
 import { getCompanySettings } from '#lib/server/cms/defaults';
 import { pointClaims } from '#lib/server/db/schema';
 import { createPointClaim, getUserPointBalance } from '#lib/server/points';
+import { checkRateLimit, getClientIp } from '#lib/server/rate-limit';
 import { createPointClaimSchema } from '#lib/schemas/points';
 import { resolvePointRules } from '#lib/utils/cms';
 import type { RequestHandler } from './$types';
@@ -34,6 +35,21 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const unauthorized = requireAuth(locals);
 	if (unauthorized) return unauthorized;
 
+	const currentUser = locals.user!;
+	const rate = checkRateLimit(`point-claim:${currentUser.id}:${getClientIp(request)}`, 10, 60_000);
+	if (!rate.allowed) {
+		return apiError(
+			`Terlalu banyak percobaan klaim poin. Coba lagi dalam ${rate.retryAfterSec} detik.`,
+			{
+				status: 429,
+				headers: {
+					'Cache-Control': 'private, no-store',
+					'Retry-After': String(rate.retryAfterSec)
+				}
+			}
+		);
+	}
+
 	const parsedBody = await parseJsonBody(request);
 	if (!parsedBody.ok) return parsedBody.response;
 
@@ -52,7 +68,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		return apiError('Tier klaim poin tidak ditemukan.', { status: 404 });
 	}
 
-	const currentUser = locals.user!;
 	const result = await createPointClaim(locals.db, {
 		userId: currentUser.id,
 		tier,
