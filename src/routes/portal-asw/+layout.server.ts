@@ -23,17 +23,17 @@ export const load: LayoutServerLoad = async ({ locals, setHeaders, url }) => {
 	}
 
 	const ownerOnlyPaths = [
-		'/admin/payment',
-		'/admin/settings',
-		'/admin/services',
-		'/admin/portfolios',
-		'/admin/points'
+		'/portal-asw/payment',
+		'/portal-asw/settings',
+		'/portal-asw/services',
+		'/portal-asw/portfolios',
+		'/portal-asw/points'
 	];
 	if (
 		role === 'branch_admin' &&
 		ownerOnlyPaths.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`))
 	) {
-		redirect(303, '/admin');
+		redirect(303, '/portal-asw');
 	}
 
 	const userBranchId = locals.user.branchId ?? null;

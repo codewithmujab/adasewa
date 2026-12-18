@@ -42,6 +42,6 @@ export const load: PageServerLoad = async ({ params, locals, setHeaders }) => {
 		order,
 		items,
 		backHref:
-			isSuperAdmin || isOwnBranchAdmin ? '/admin/orders' : `/akun/pesanan/${order.orderCode}`
+			isSuperAdmin || isOwnBranchAdmin ? '/portal-asw/orders' : `/akun/pesanan/${order.orderCode}`
 	};
 };

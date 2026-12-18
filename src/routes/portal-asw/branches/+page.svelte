@@ -144,7 +144,7 @@
 	}
 
 	function handleYearChange(year: number): void {
-		void goto(`/admin/branches?year=${year}`);
+		void goto(`/portal-asw/branches?year=${year}`);
 	}
 
 	async function handleSave(event: SubmitEvent): Promise<void> {

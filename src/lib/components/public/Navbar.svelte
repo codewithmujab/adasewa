@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { authClient } from '#lib/auth-client';
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 	import type { Branch, CompanySettings } from '#lib/server/db/schema';
 	import { rentalCart } from '#lib/stores/cart.svelte';
@@ -24,7 +22,6 @@
 
 	let { settings, branches, isAuthenticated, currentUser }: Props = $props();
 	let mobileOpen = $state(false);
-	let signingOut = $state(false);
 
 	const navItems = [
 		{ href: '/', label: 'Beranda' },
@@ -48,18 +45,6 @@
 		const target = branches.find((b) => b.id === nextId);
 		if (target) {
 			rentalCart.selectBranch(target);
-		}
-	}
-
-	async function handleSignOut(): Promise<void> {
-		if (signingOut) return;
-		signingOut = true;
-		try {
-			await authClient.signOut();
-			mobileOpen = false;
-			await goto('/login', { refreshAll: true });
-		} finally {
-			signingOut = false;
 		}
 	}
 </script>
@@ -159,37 +144,29 @@
 
 			<div class="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2">
 				{#if isAuthenticated && currentUser}
-					<a
-						href="/akun#rekening-poin"
-						title="Rekening Poin Sewa Anda"
-						class="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-amber-800 transition hover:border-amber-400 xl:px-3 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:border-amber-300"
-					>
-						<span aria-hidden="true">★</span>
-						<span>{currentUser.pointBalance} Poin</span>
-					</a>
-					<a
-						href="/akun"
-						class="shrink-0 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-neutral-800 xl:px-4 xl:py-2 xl:text-sm dark:bg-white dark:text-black dark:hover:bg-neutral-200"
-					>
-						Pesanan Saya
-					</a>
 					{#if isStaff}
 						<a
-							href="/admin"
-							class="shrink-0 rounded-full border border-neutral-200 px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 xl:px-3.5 xl:py-2 xl:text-sm dark:border-white/20 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
+							href="/portal-asw"
+							class="shrink-0 rounded-full bg-neutral-950 px-4 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-neutral-800 xl:px-4.5 xl:py-2 xl:text-sm dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 						>
-							Admin
+							Dashboard
+						</a>
+					{:else}
+						<a
+							href="/akun#rekening-poin"
+							title="Rekening Poin Sewa Anda"
+							class="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-amber-800 transition hover:border-amber-400 xl:px-3 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:border-amber-300"
+						>
+							<span aria-hidden="true">★</span>
+							<span>{currentUser.pointBalance} Poin</span>
+						</a>
+						<a
+							href="/akun"
+							class="shrink-0 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-neutral-800 xl:px-4 xl:py-2 xl:text-sm dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+						>
+							Pesanan Saya
 						</a>
 					{/if}
-					<button
-						type="button"
-						disabled={signingOut}
-						onclick={handleSignOut}
-						title="Keluar dari akun"
-						class="shrink-0 rounded-full border border-neutral-200 px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-neutral-600 transition hover:border-red-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 xl:px-3.5 xl:py-2 xl:text-sm dark:border-white/20 dark:text-neutral-300 dark:hover:border-red-400 dark:hover:bg-red-500/15 dark:hover:text-red-300"
-					>
-						{signingOut ? 'Keluar...' : 'Keluar'}
-					</button>
 				{:else}
 					<a
 						href="/login"
@@ -269,45 +246,23 @@
 						Keranjang Sewa ({rentalCart.totalUnits})
 					</a>
 					{#if isAuthenticated && currentUser}
-						<div
-							class="rounded-2xl border border-neutral-200/80 bg-surface px-4 py-2.5 text-xs dark:border-white/10 dark:bg-black"
-						>
-							<p class="truncate font-bold text-neutral-950 dark:text-white">
-								{currentUser.name}
-								<span class="ml-1 font-normal text-neutral-500 dark:text-neutral-400">
-									({currentUser.role === 'admin'
-										? 'Owner'
-										: currentUser.role === 'branch_admin'
-											? 'Admin Cabang'
-											: 'Pemesan'})
-								</span>
-							</p>
-							<p class="truncate text-neutral-500 dark:text-neutral-400">{currentUser.email}</p>
-						</div>
-						<a
-							href="/akun"
-							onclick={() => (mobileOpen = false)}
-							class="rounded-full bg-neutral-950 px-4 py-2.5 text-center text-sm font-bold text-white dark:bg-white dark:text-black"
-						>
-							Dashboard Pemesan
-						</a>
 						{#if isStaff}
 							<a
-								href="/admin"
+								href="/portal-asw"
 								onclick={() => (mobileOpen = false)}
-								class="rounded-full border border-neutral-200 px-4 py-2 text-center text-xs font-semibold text-neutral-700 dark:border-white/20 dark:text-neutral-200"
+								class="rounded-full bg-neutral-950 px-4 py-2.5 text-center text-sm font-bold text-white dark:bg-white dark:text-black"
 							>
-								Dashboard Admin
+								Dashboard
+							</a>
+						{:else}
+							<a
+								href="/akun"
+								onclick={() => (mobileOpen = false)}
+								class="rounded-full bg-neutral-950 px-4 py-2.5 text-center text-sm font-bold text-white dark:bg-white dark:text-black"
+							>
+								Pesanan Saya
 							</a>
 						{/if}
-						<button
-							type="button"
-							disabled={signingOut}
-							onclick={handleSignOut}
-							class="rounded-full border border-red-200 bg-red-50 px-4 py-2.5 text-center text-sm font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-50 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25"
-						>
-							{signingOut ? 'Keluar...' : 'Keluar Akun'}
-						</button>
 					{:else}
 						<a
 							href="/login"

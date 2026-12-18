@@ -663,7 +663,7 @@
 				</div>
 				<p class="text-xs text-neutral-500 dark:text-neutral-400">
 					Anda juga dapat mengelola upload QRIS beserta pratinjaunya secara khusus di menu
-					<a href="/admin/payment" class="font-bold text-emerald-700 underline dark:text-emerald-300"
+					<a href="/portal-asw/payment" class="font-bold text-emerald-700 underline dark:text-emerald-300"
 						>Pembayaran &amp; QRIS</a
 					>.
 				</p>

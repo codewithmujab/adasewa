@@ -56,7 +56,7 @@ function applySecurityHeaders(response: Response, protocol: string): void {
 }
 
 function isProtectedAdminPath(pathname: string): boolean {
-	return pathname === '/admin' || pathname.startsWith('/admin/');
+	return pathname === '/portal-asw' || pathname.startsWith('/portal-asw/');
 }
 
 function isProtectedCustomerPath(pathname: string): boolean {
@@ -146,7 +146,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (pathname === '/login' && event.locals.session && event.locals.user) {
 		const role = event.locals.user.role;
-		const target = role === 'admin' || role === 'branch_admin' ? '/admin' : '/akun';
+		const target = role === 'admin' || role === 'branch_admin' ? '/portal-asw' : '/akun';
 		redirect(303, target);
 	}
 

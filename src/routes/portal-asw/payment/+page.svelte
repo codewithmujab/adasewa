@@ -255,7 +255,7 @@
 				Customer bisa langsung <strong>scan QRIS</strong> atau klik
 				<strong>Unduh / Simpan QRIS</strong>, lalu melampirkan bukti pembayaran di WhatsApp Admin
 				untuk diverifikasi di menu
-				<a href="/admin/orders?tab=needs_verification" class="font-bold underline"
+				<a href="/portal-asw/orders?tab=needs_verification" class="font-bold underline"
 					>Transaksi &amp; Pengembalian</a
 				>.
 			</div>

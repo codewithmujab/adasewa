@@ -219,7 +219,7 @@
 				</button>
 				{#if data.user.role === 'admin' || data.user.role === 'branch_admin'}
 					<a
-						href="/admin/orders"
+						href="/portal-asw/orders"
 						class="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-100 dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-white dark:hover:bg-white/15"
 					>
 						Admin Transaksi

@@ -49,7 +49,7 @@
 		class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-neutral-200 bg-white/90 px-4 backdrop-blur-xl lg:hidden dark:border-white/15 dark:bg-black/90"
 	>
 		<a
-			href="/admin"
+			href="/portal-asw"
 			class="flex items-center gap-2.5 text-sm font-bold tracking-tight text-neutral-950 dark:text-white"
 		>
 			<img

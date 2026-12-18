@@ -227,7 +227,7 @@
 
 				const userRole = (result.data?.user as { role?: string } | undefined)?.role;
 				const defaultTarget =
-					userRole === 'admin' || userRole === 'branch_admin' ? '/admin' : '/akun';
+					userRole === 'admin' || userRole === 'branch_admin' ? '/portal-asw' : '/akun';
 				await goto(data.redirectTo ?? defaultTarget, { refreshAll: true });
 			}
 		} catch {

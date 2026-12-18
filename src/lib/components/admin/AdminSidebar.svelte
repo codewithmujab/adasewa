@@ -30,16 +30,16 @@
 
 	let links = $derived.by(() => {
 		const base = [
-			{ href: '/admin', label: 'Ringkasan', exact: true },
-			{ href: '/admin/orders', label: 'Transaksi & Pengembalian', exact: false },
+			{ href: '/portal-asw', label: 'Ringkasan', exact: true },
+			{ href: '/portal-asw/orders', label: 'Transaksi & Pengembalian', exact: false },
 			{
-				href: '/admin/catalog',
+				href: '/portal-asw/catalog',
 				label: isSuperAdmin ? 'Katalog & Harga Cabang' : 'Harga & Stok Cabang',
 				exact: false
 			},
-			{ href: '/admin/promos', label: 'Promo & Diskon', exact: false },
+			{ href: '/portal-asw/promos', label: 'Promo & Diskon', exact: false },
 			{
-				href: '/admin/branches',
+				href: '/portal-asw/branches',
 				label: isSuperAdmin ? 'Cabang & Kios' : 'Info Cabang & Kios',
 				exact: false
 			}
@@ -49,12 +49,12 @@
 			return [
 				base[0]!,
 				base[1]!,
-				{ href: '/admin/payment', label: 'Pembayaran & QRIS', exact: false },
+				{ href: '/portal-asw/payment', label: 'Pembayaran & QRIS', exact: false },
 				...base.slice(2),
-				{ href: '/admin/points', label: 'Rekening Poin', exact: false },
-				{ href: '/admin/services', label: 'Paket Layanan', exact: false },
-				{ href: '/admin/portfolios', label: 'Dokumentasi Acara', exact: false },
-				{ href: '/admin/settings', label: 'Pengaturan Perusahaan', exact: false }
+				{ href: '/portal-asw/points', label: 'Rekening Poin', exact: false },
+				{ href: '/portal-asw/services', label: 'Paket Layanan', exact: false },
+				{ href: '/portal-asw/portfolios', label: 'Dokumentasi Acara', exact: false },
+				{ href: '/portal-asw/settings', label: 'Pengaturan Perusahaan', exact: false }
 			];
 		}
 
@@ -80,11 +80,11 @@
 </script>
 
 <div
-	class="flex h-full flex-col justify-between bg-white px-5 py-6 text-neutral-950 dark:bg-[#09090b] dark:text-white"
+	class="flex h-full flex-col overflow-hidden bg-white px-5 py-5 text-neutral-950 dark:bg-[#09090b] dark:text-white"
 >
-	<div>
+	<div class="shrink-0">
 		<a
-			href="/admin"
+			href="/portal-asw"
 			onclick={onNavigate}
 			class="flex items-center gap-3 px-2 text-sm font-bold tracking-tight text-neutral-950 dark:text-white"
 		>
@@ -113,50 +113,50 @@
 				{/if}
 			</div>
 		</a>
-
-		<nav aria-label="Menu admin" class="mt-8 space-y-1.5">
-			{#each links as item (item.href)}
-				<a
-					href={item.href}
-					onclick={onNavigate}
-					class="flex items-center justify-between rounded-full px-4 py-2.5 text-[13.5px] whitespace-nowrap transition {isActive(
-						item.href,
-						item.exact
-					)
-						? 'bg-neutral-950 font-semibold text-white dark:bg-white dark:text-black'
-						: 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white'}"
-				>
-					<span class="truncate">{item.label}</span>
-				</a>
-			{/each}
-		</nav>
 	</div>
 
-	<div class="space-y-3 border-t border-neutral-200 pt-5 dark:border-white/10">
+	<nav aria-label="Menu admin" class="mt-5 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 pb-3">
+		{#each links as item (item.href)}
+			<a
+				href={item.href}
+				onclick={onNavigate}
+				class="flex items-center justify-between rounded-full px-4 py-2 text-[13.5px] whitespace-nowrap transition {isActive(
+					item.href,
+					item.exact
+				)
+					? 'bg-neutral-950 font-semibold text-white dark:bg-white dark:text-black'
+					: 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white'}"
+			>
+				<span class="truncate">{item.label}</span>
+			</a>
+		{/each}
+	</nav>
+
+	<div class="shrink-0 space-y-2.5 border-t border-neutral-200 pt-4 dark:border-white/10">
 		<ThemeToggle variant="full" />
 
 		<a
 			href="/"
 			target="_blank"
 			rel="noopener noreferrer"
-			class="flex items-center justify-between rounded-full border border-neutral-200 bg-surface px-4 py-2 text-sm font-bold text-neutral-800 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
+			class="flex items-center justify-between rounded-full border border-neutral-200 bg-surface px-4 py-2 text-xs font-bold text-neutral-800 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-black dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
 		>
 			<span>Lihat Situs Publik</span>
 			<span aria-hidden="true">↗</span>
 		</a>
 
 		<div
-			class="rounded-[1.5rem] border border-neutral-200 bg-surface p-4 dark:border-white/15 dark:bg-black"
+			class="rounded-[1.25rem] border border-neutral-200 bg-surface p-3.5 dark:border-white/15 dark:bg-black"
 		>
 			<p class="truncate text-xs font-bold text-neutral-950 dark:text-white">{userName}</p>
-			<p class="truncate text-xs text-neutral-500 dark:text-neutral-400">{userEmail}</p>
+			<p class="truncate text-[11px] text-neutral-500 dark:text-neutral-400">{userEmail}</p>
 			<button
 				type="button"
 				disabled={signingOut}
 				onclick={handleSignOut}
-				class="mt-3 w-full rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:border-red-500 hover:text-red-600 disabled:opacity-50 dark:border-white/20 dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:border-red-400 dark:hover:text-red-300"
+				class="mt-2.5 w-full rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 transition hover:border-red-500 hover:bg-red-100 disabled:opacity-50 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300 dark:hover:border-red-400 dark:hover:bg-red-500/25"
 			>
-				{signingOut ? 'Keluar...' : 'Keluar'}
+				{signingOut ? 'Keluar...' : 'Keluar Akun'}
 			</button>
 		</div>
 	</div>

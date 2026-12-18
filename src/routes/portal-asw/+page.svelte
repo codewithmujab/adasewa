@@ -65,7 +65,7 @@
 	}
 
 	function handleYearChange(year: number): void {
-		void goto(`/admin?year=${year}`);
+		void goto(`/portal-asw?year=${year}`);
 	}
 </script>
 
@@ -99,13 +99,13 @@
 
 		<div class="flex flex-wrap gap-2.5">
 			<a
-				href="/admin/orders"
+				href="/portal-asw/orders"
 				class="rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 			>
 				Kelola Transaksi &amp; Pengembalian
 			</a>
 			<a
-				href="/admin/catalog"
+				href="/portal-asw/catalog"
 				class="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-800 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-[#0c0c0f] dark:text-white dark:hover:border-white"
 			>
 				{data.isSuperAdmin ? 'Katalog & Harga Cabang' : 'Atur Harga & Stok Cabang'}
@@ -127,7 +127,7 @@
 		</div>
 
 		<a
-			href="/admin/orders?tab=needs_verification"
+			href="/portal-asw/orders?tab=needs_verification"
 			class="rounded-[2rem] border p-6 shadow-sm transition dark:shadow-none {data.stats
 				.needsVerificationOrders > 0
 				? 'border-emerald-300 bg-emerald-50 hover:border-emerald-500 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:hover:border-emerald-300'
@@ -168,7 +168,7 @@
 					: (data.assignedBranch?.name ?? data.companyName)}
 			</p>
 			<a
-				href="/admin/branches"
+				href="/portal-asw/branches"
 				class="mt-1 inline-block text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
 			>
 				Kelola cabang &amp; kios →
@@ -362,7 +362,7 @@
 
 	{#if data.isSuperAdmin && data.stats.pendingPointClaims > 0}
 		<a
-			href="/admin/points#klaim-masuk"
+			href="/portal-asw/points#klaim-masuk"
 			class="flex flex-wrap items-center justify-between gap-3 rounded-[2rem] border border-amber-300 bg-amber-50 px-6 py-4 transition hover:border-amber-500 dark:border-amber-400/35 dark:bg-amber-400/15 dark:hover:border-amber-300"
 		>
 			<div>
@@ -410,7 +410,7 @@
 						{/each}
 					</div>
 					<a
-						href={`/admin/branches?year=${data.selectedYear}`}
+						href={`/portal-asw/branches?year=${data.selectedYear}`}
 						class="text-xs font-bold text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
 					>
 						Kelola cabang →
@@ -508,7 +508,7 @@
 					Transaksi Sewa Terbaru
 				</h2>
 				<a
-					href="/admin/orders"
+					href="/portal-asw/orders"
 					class="text-xs font-bold text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
 				>
 					Kelola semua →
@@ -555,7 +555,7 @@
 					Katalog Barang Terbaru
 				</h2>
 				<a
-					href="/admin/catalog"
+					href="/portal-asw/catalog"
 					class="text-xs font-bold text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
 				>
 					Lihat semua ({data.stats.totalCatalog}) →
