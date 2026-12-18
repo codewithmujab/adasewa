@@ -1,20 +1,31 @@
 import { and, asc, count, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import {
+	buildBranchAnnualPerformance,
+	getBranchAnnualPerformanceMap
+} from '#lib/server/branches';
+import {
 	branches,
+	pointClaims,
 	portfolios,
 	rentalCategories,
 	rentalItems,
 	rentalOrders,
 	services
 } from '#lib/server/db/schema';
+import { getCurrentWibYear, getSelectableTargetYears } from '#lib/utils/branch-level';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const currentUser = locals.user!;
 	const isSuperAdmin = currentUser.role === 'admin';
 	const scopedBranchId = !isSuperAdmin ? (currentUser.branchId ?? null) : null;
 	// Fail-closed: branch_admin tanpa branchId tidak boleh membaca data seluruh cabang
 	const blockedWithoutBranch = !isSuperAdmin && !scopedBranchId;
+
+	const currentYear = getCurrentWibYear();
+	const rawYear = Number(url.searchParams.get('year'));
+	const selectedYear =
+		Number.isInteger(rawYear) && rawYear >= 2020 && rawYear <= 2100 ? rawYear : currentYear;
 
 	const orderBranchCond = scopedBranchId ? eq(rentalOrders.branchId, scopedBranchId) : undefined;
 
@@ -32,7 +43,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 		recentOrders,
 		recentCatalogItems,
 		allBranches,
-		ordersByBranchRows
+		ordersByBranchRows,
+		branchPerfMap,
+		pendingPointClaimsRes
 	] = await Promise.all([
 		blockedWithoutBranch
 			? Promise.resolve([{ total: 0 }])
@@ -120,35 +133,56 @@ export const load: PageServerLoad = async ({ locals }) => {
 					.select({
 						branchId: rentalOrders.branchId,
 						orderCount: sql<number>`count(*)::int`,
-						totalRevenue: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.paymentStatus} = 'paid' THEN ${rentalOrders.totalAmount} ELSE 0 END), 0)::int`
+						totalRevenue: sql<string>`coalesce(sum(CASE WHEN ${rentalOrders.paymentStatus} = 'paid' THEN ${rentalOrders.totalAmount} ELSE 0 END), 0)::bigint`
 					})
 					.from(rentalOrders)
 					.where(ne(rentalOrders.orderStatus, 'cancelled'))
 					.groupBy(rentalOrders.branchId)
-			: Promise.resolve([])
+			: Promise.resolve([]),
+		blockedWithoutBranch
+			? Promise.resolve(new Map())
+			: getBranchAnnualPerformanceMap(locals.db, selectedYear, scopedBranchId),
+		isSuperAdmin
+			? locals.db
+					.select({ total: count() })
+					.from(pointClaims)
+					.where(eq(pointClaims.status, 'pending'))
+			: Promise.resolve([{ total: 0 }])
 	]);
 
 	const summaryByBranch = new Map(
 		ordersByBranchRows
-			.filter((r): r is { branchId: string; orderCount: number; totalRevenue: number } =>
+			.filter((r): r is { branchId: string; orderCount: number; totalRevenue: string } =>
 				Boolean(r.branchId)
 			)
-			.map((r) => [r.branchId, { orderCount: r.orderCount, totalRevenue: r.totalRevenue }])
+			.map((r) => [
+				r.branchId,
+				{ orderCount: r.orderCount, totalRevenue: Number(r.totalRevenue ?? 0) }
+			])
 	);
 
+	const ownBranchPerformance =
+		!isSuperAdmin && scopedBranchId
+			? buildBranchAnnualPerformance(scopedBranchId, selectedYear, branchPerfMap)
+			: null;
+
 	return {
+		selectedYear,
+		selectableYears: getSelectableTargetYears(currentYear),
 		stats: {
 			totalOrders: Number(totalOrdersRes[0]?.total ?? 0),
 			needsVerificationOrders: Number(needsVerifyOrdersRes[0]?.total ?? 0),
 			waitingVerificationOrders: Number(waitingVerifyOrdersRes[0]?.total ?? 0),
 			activeOrders: Number(activeOrdersRes[0]?.total ?? 0),
 			returnRequestedOrders: Number(returnReqRes[0]?.total ?? 0),
+			pendingPointClaims: Number(pendingPointClaimsRes[0]?.total ?? 0),
 			totalCatalog: Number(totalCatalogRes[0]?.total ?? 0),
 			publishedCatalog: Number(publishedCatalogRes[0]?.total ?? 0),
 			totalCategories: Number(totalCategoriesRes[0]?.total ?? 0),
 			totalServices: Number(totalServicesRes[0]?.total ?? 0),
 			totalPortfolios: Number(totalPortfoliosRes[0]?.total ?? 0)
 		},
+		ownBranchPerformance,
 		branchBreakdown: allBranches.map((b) => ({
 			id: b.id,
 			code: b.code,
@@ -156,7 +190,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			city: b.city,
 			phone: b.phone,
 			orderCount: summaryByBranch.get(b.id)?.orderCount ?? 0,
-			totalRevenue: summaryByBranch.get(b.id)?.totalRevenue ?? 0
+			totalRevenue: summaryByBranch.get(b.id)?.totalRevenue ?? 0,
+			performance: buildBranchAnnualPerformance(b.id, selectedYear, branchPerfMap)
 		})),
 		recentOrders,
 		recentCatalogItems

@@ -1,6 +1,7 @@
 import type {
 	CmsDeliveryRegion,
 	CmsFaqItem,
+	CmsPointClaimTier,
 	CmsRentalStep,
 	CmsRentalTerm,
 	CompanyCmsConfig,
@@ -8,9 +9,12 @@ import type {
 } from '#lib/server/db/schema';
 
 export interface ResolvedPointRules {
+	earnBaseIdr: number;
+	earnMultiplier: number;
 	earnUnitIdr: number;
 	valueIdr: number;
 	maxRedeemRatio: number;
+	claimTiers: CmsPointClaimTier[];
 }
 
 export interface ResolvedCmsConfig {
@@ -23,10 +27,37 @@ export interface ResolvedCmsConfig {
 	pointRules: ResolvedPointRules;
 }
 
+export const DEFAULT_POINT_CLAIM_TIERS: CmsPointClaimTier[] = [
+	{
+		tierKey: 'claim_1',
+		label: 'Klaim 1',
+		pointsRequired: 250,
+		rewardTitle: 'Reward Klaim 1 (250 Poin)',
+		rewardDescription: 'Hadiah apresiasi loyalitas tingkat 1 yang dapat diklaim setelah mencapai 250 poin.'
+	},
+	{
+		tierKey: 'claim_2',
+		label: 'Klaim 2',
+		pointsRequired: 500,
+		rewardTitle: 'Reward Klaim 2 (500 Poin)',
+		rewardDescription: 'Hadiah apresiasi loyalitas tingkat 2 yang dapat diklaim setelah mencapai 500 poin.'
+	},
+	{
+		tierKey: 'claim_3',
+		label: 'Klaim 3',
+		pointsRequired: 1000,
+		rewardTitle: 'Reward Klaim 3 (1.000 Poin)',
+		rewardDescription: 'Hadiah apresiasi loyalitas puncak tingkat 3 yang dapat diklaim setelah mencapai 1.000 poin.'
+	}
+];
+
 export const DEFAULT_POINT_RULES: ResolvedPointRules = {
-	earnUnitIdr: 10_000,
+	earnBaseIdr: 50_000_000,
+	earnMultiplier: 1_000,
+	earnUnitIdr: 50_000,
 	valueIdr: 500,
-	maxRedeemRatio: 0.5
+	maxRedeemRatio: 0.5,
+	claimTiers: DEFAULT_POINT_CLAIM_TIERS
 };
 
 export const DEFAULT_DELIVERY_REGIONS: CmsDeliveryRegion[] = [
@@ -153,14 +184,57 @@ export function getDefaultFaqs(companyName = 'ADASEWA'): CmsFaqItem[] {
 	];
 }
 
+export function resolvePointClaimTiers(
+	rawTiers?: CmsPointClaimTier[] | null
+): CmsPointClaimTier[] {
+	if (!Array.isArray(rawTiers) || rawTiers.length === 0) {
+		return DEFAULT_POINT_CLAIM_TIERS.map((tier) => ({ ...tier }));
+	}
+	const byKey = new Map(rawTiers.map((tier) => [tier.tierKey, tier]));
+	return DEFAULT_POINT_CLAIM_TIERS.map((fallback) => {
+		const found = byKey.get(fallback.tierKey);
+		if (!found) return { ...fallback };
+		return {
+			tierKey: fallback.tierKey,
+			label:
+				typeof found.label === 'string' && found.label.trim().length > 0
+					? found.label.trim()
+					: fallback.label,
+			pointsRequired:
+				typeof found.pointsRequired === 'number' &&
+				Number.isFinite(found.pointsRequired) &&
+				found.pointsRequired >= 1
+					? Math.trunc(found.pointsRequired)
+					: fallback.pointsRequired,
+			rewardTitle:
+				typeof found.rewardTitle === 'string' && found.rewardTitle.trim().length > 0
+					? found.rewardTitle.trim()
+					: fallback.rewardTitle,
+			rewardDescription:
+				typeof found.rewardDescription === 'string' && found.rewardDescription.trim().length > 0
+					? found.rewardDescription.trim()
+					: fallback.rewardDescription
+		};
+	});
+}
+
 export function resolvePointRules(
 	settings?: Pick<CompanySettings, 'cmsConfig'> | null
 ): ResolvedPointRules {
 	const raw = settings?.cmsConfig?.pointRules;
-	const earnUnitIdr =
-		typeof raw?.earnUnitIdr === 'number' && Number.isFinite(raw.earnUnitIdr) && raw.earnUnitIdr >= 1000
-			? Math.trunc(raw.earnUnitIdr)
-			: DEFAULT_POINT_RULES.earnUnitIdr;
+	const earnBaseIdr =
+		typeof raw?.earnBaseIdr === 'number' &&
+		Number.isFinite(raw.earnBaseIdr) &&
+		raw.earnBaseIdr >= 1000
+			? Math.trunc(raw.earnBaseIdr)
+			: DEFAULT_POINT_RULES.earnBaseIdr;
+	const earnMultiplier =
+		typeof raw?.earnMultiplier === 'number' &&
+		Number.isFinite(raw.earnMultiplier) &&
+		raw.earnMultiplier >= 1
+			? Math.trunc(raw.earnMultiplier)
+			: DEFAULT_POINT_RULES.earnMultiplier;
+	const earnUnitIdr = Math.max(1, Math.round(earnBaseIdr / earnMultiplier));
 	const valueIdr =
 		typeof raw?.valueIdr === 'number' && Number.isFinite(raw.valueIdr) && raw.valueIdr >= 100
 			? Math.trunc(raw.valueIdr)
@@ -173,7 +247,14 @@ export function resolvePointRules(
 			? raw.maxRedeemRatio
 			: DEFAULT_POINT_RULES.maxRedeemRatio;
 
-	return { earnUnitIdr, valueIdr, maxRedeemRatio };
+	return {
+		earnBaseIdr,
+		earnMultiplier,
+		earnUnitIdr,
+		valueIdr,
+		maxRedeemRatio,
+		claimTiers: resolvePointClaimTiers(raw?.claimTiers)
+	};
 }
 
 export function resolveCmsConfig(

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { authClient } from '#lib/auth-client';
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
+	import type { ResolvedBranchLevel } from '#lib/utils/branch-level';
 
 	interface Props {
 		companyName: string;
@@ -11,6 +12,7 @@
 		userEmail: string;
 		isSuperAdmin?: boolean;
 		branchName?: string | null;
+		branchLevel?: ResolvedBranchLevel | null;
 		onNavigate?: () => void;
 	}
 
@@ -21,6 +23,7 @@
 		userEmail,
 		isSuperAdmin = true,
 		branchName = null,
+		branchLevel = null,
 		onNavigate
 	}: Props = $props();
 	let signingOut = $state(false);
@@ -101,6 +104,13 @@
 				>
 					{isSuperAdmin ? 'Owner · Semua Cabang' : `📍 ${branchName ?? 'Admin Cabang'}`}
 				</p>
+				{#if !isSuperAdmin && branchLevel}
+					<span
+						class="mt-1 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold {branchLevel.badgeClass}"
+					>
+						Level {branchLevel.label}
+					</span>
+				{/if}
 			</div>
 		</a>
 

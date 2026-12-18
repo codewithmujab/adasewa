@@ -150,10 +150,21 @@ export const cmsRentalTermSchema = z.object({
 	desc: z.string().trim().min(5).max(800)
 });
 
+export const cmsPointClaimTierSchema = z.object({
+	tierKey: z.enum(['claim_1', 'claim_2', 'claim_3']),
+	label: z.string().trim().min(2, 'Label tier minimal 2 karakter.').max(64),
+	pointsRequired: z.number().int().min(1, 'Poin minimal 1.').max(1_000_000),
+	rewardTitle: z.string().trim().min(2, 'Judul hadiah minimal 2 karakter.').max(180),
+	rewardDescription: z.string().trim().min(3, 'Deskripsi hadiah minimal 3 karakter.').max(500)
+});
+
 export const cmsPointRulesSchema = z.object({
+	earnBaseIdr: z.number().int().min(1000).max(1_000_000_000).optional(),
+	earnMultiplier: z.number().int().min(1).max(1_000_000).optional(),
 	earnUnitIdr: z.number().int().min(1000).max(10_000_000).optional(),
 	valueIdr: z.number().int().min(100).max(1_000_000).optional(),
-	maxRedeemRatio: z.number().min(0.05).max(1).optional()
+	maxRedeemRatio: z.number().min(0.05).max(1).optional(),
+	claimTiers: z.array(cmsPointClaimTierSchema).length(3).optional()
 });
 
 export const companyCmsConfigSchema = z.object({

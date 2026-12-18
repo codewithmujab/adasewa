@@ -1127,11 +1127,11 @@
 												Potongan −{formatRupiah(pointsDiscount)}
 											</span>
 										</div>
-									{:else if availablePoints === 0}
+									{:else if availablePoints === 0 && estimatedEarnedPoints > 0}
 										<p class="mt-2 text-xs text-amber-800/80 dark:text-amber-200/80">
 											Setelah barang dikembalikan, Anda akan memperoleh
 											<strong class="text-neutral-950 dark:text-white"
-												>+{estimatedEarnedPoints} Poin</strong
+												>+{estimatedEarnedPoints.toLocaleString('id-ID')} Poin</strong
 											> ke Rekening Poin Anda!
 										</p>
 									{/if}

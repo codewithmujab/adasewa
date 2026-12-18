@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import type { Branch } from '#lib/server/db/schema';
 	import type { ApiResponse } from '#lib/types/api';
+	import { ADMIN_BRANCH_LEVEL_TIERS } from '#lib/utils/branch-level';
 	import { formatRupiah } from '#lib/utils/catalog';
 	import type { PageData } from './$types';
 
@@ -47,6 +48,15 @@
 	let operatingHours = $state('Senin – Minggu, 08.00 – 21.00 WIB');
 	let isActive = $state(true);
 	let sortOrder = $state(0);
+	let annualIncomeTarget = $state(50_000_000);
+
+	// Modal Atur Target Income Cabang (Super Admin only)
+	let targetingBranch = $state<BranchRow | null>(null);
+	let targetYear = $state(2026);
+	let targetAmount = $state(0);
+	let targetNotes = $state('');
+	let targetSaving = $state(false);
+	let targetError = $state<string | null>(null);
 
 	let toastMessage = $state<string | null>(null);
 	let toastVariant = $state<'success' | 'error' | 'info'>('success');
@@ -72,6 +82,7 @@
 		operatingHours = 'Senin – Minggu, 08.00 – 21.00 WIB';
 		isActive = true;
 		sortOrder = branchRows.length + 1;
+		annualIncomeTarget = 50_000_000;
 		formError = null;
 		modalOpen = true;
 	}
@@ -88,8 +99,52 @@
 		operatingHours = branch.operatingHours;
 		isActive = branch.isActive;
 		sortOrder = branch.sortOrder;
+		annualIncomeTarget = branch.performance.targetAmount;
 		formError = null;
 		modalOpen = true;
+	}
+
+	function openTargetModal(branch: BranchRow): void {
+		targetingBranch = branch;
+		targetYear = data.selectedYear;
+		targetAmount = branch.performance.targetAmount;
+		targetNotes = branch.performance.targetNotes ?? '';
+		targetError = null;
+	}
+
+	async function handleSaveTarget(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (!targetingBranch) return;
+		targetSaving = true;
+		targetError = null;
+		try {
+			const response = await fetch('/api/admin/branch-targets', {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					branchId: targetingBranch.id,
+					year: targetYear,
+					targetAmount: Math.max(0, Math.trunc(Number(targetAmount) || 0)),
+					notes: targetNotes.trim() || null
+				})
+			});
+			const result = (await response.json()) as ApiResponse<unknown>;
+			if (!response.ok || !result.success) {
+				targetError = result.message || 'Gagal menyimpan target income cabang.';
+				return;
+			}
+			targetingBranch = null;
+			showToast(result.message || 'Target income cabang berhasil disimpan.');
+			await invalidateAll();
+		} catch {
+			targetError = 'Gangguan jaringan saat menyimpan target income.';
+		} finally {
+			targetSaving = false;
+		}
+	}
+
+	function handleYearChange(year: number): void {
+		void goto(`/admin/branches?year=${year}`);
 	}
 
 	async function handleSave(event: SubmitEvent): Promise<void> {
@@ -107,7 +162,10 @@
 			deliveryFeeDefault: Math.max(0, Math.trunc(Number(deliveryFeeDefault) || 0)),
 			operatingHours: operatingHours.trim(),
 			isActive,
-			sortOrder: Math.max(0, Math.trunc(Number(sortOrder) || 0))
+			sortOrder: Math.max(0, Math.trunc(Number(sortOrder) || 0)),
+			...(data.isSuperAdmin
+				? { annualIncomeTarget: Math.max(0, Math.trunc(Number(annualIncomeTarget) || 0)) }
+				: {})
 		};
 
 		try {
@@ -127,22 +185,13 @@
 
 			const saved = result.data;
 			if (isEdit) {
-				branchRows = branchRows.map((b) => (b.id === saved.id ? { ...b, ...saved } : b));
 				showToast(result.message || `Informasi ${saved.name} berhasil diperbarui.`);
 			} else {
-				branchRows = [
-					...branchRows,
-					{
-						...saved,
-						orderCount: 0,
-						totalRevenue: 0,
-						staff: []
-					}
-				];
 				showToast(result.message || `${saved.name} berhasil ditambahkan.`);
 			}
 			modalOpen = false;
 			editingBranch = null;
+			await invalidateAll();
 		} catch {
 			formError = 'Gangguan jaringan saat menyimpan cabang.';
 		} finally {
@@ -290,20 +339,60 @@
 		</p>
 	</div>
 
+	<!-- Info Level Admin & Tahun Target Income -->
+	<div
+		class="flex flex-col justify-between gap-4 rounded-[2rem] border border-neutral-200/90 bg-white p-5 shadow-sm sm:flex-row sm:items-center dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
+	>
+		<div>
+			<p class="text-xs font-bold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
+				Skala Level Admin Cabang (Omzet Lunas / Tahun)
+			</p>
+			<div class="mt-2 flex flex-wrap gap-2">
+				{#each ADMIN_BRANCH_LEVEL_TIERS as tier (tier.key)}
+					<span class="rounded-full border px-3 py-1 text-xs font-bold {tier.badgeClass}">
+						{tier.label}: {tier.shortRange}
+					</span>
+				{/each}
+			</div>
+		</div>
+		<div class="flex items-center gap-1.5">
+			<span class="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Tahun:</span>
+			{#each data.selectableYears as yr (yr)}
+				<button
+					type="button"
+					onclick={() => handleYearChange(yr)}
+					class="rounded-full px-3.5 py-1.5 text-xs font-bold transition {yr === data.selectedYear
+						? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
+						: 'border border-neutral-200 bg-surface text-neutral-600 hover:border-neutral-950 dark:border-white/15 dark:bg-black dark:text-neutral-300'}"
+				>
+					{yr}
+				</button>
+			{/each}
+		</div>
+	</div>
+
 	<!-- Kartu Cabang -->
 	<div class="grid gap-6 md:grid-cols-2">
 		{#each branchRows as branch (branch.id)}
+			{@const perf = branch.performance}
+			{@const lvl = perf.level}
+			{@const tp = perf.targetProgress}
 			<div
 				class="flex flex-col justify-between rounded-[2.25rem] border border-neutral-200/90 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-[#0c0c0f] dark:shadow-none"
 			>
 				<div>
 					<div class="flex items-start justify-between gap-3">
 						<div>
-							<div class="flex items-center gap-2">
+							<div class="flex flex-wrap items-center gap-2">
 								<span
 									class="rounded-full bg-neutral-950 px-3 py-0.5 font-mono text-xs font-semibold text-white dark:bg-white dark:text-black"
 								>
 									{branch.code}
+								</span>
+								<span
+									class="rounded-full border px-3 py-0.5 text-xs font-bold {lvl.badgeClass}"
+								>
+									★ Level {lvl.label}
 								</span>
 								<span
 									class="rounded-full px-3 py-0.5 text-xs font-bold {branch.isActive
@@ -372,17 +461,68 @@
 						class="grid grid-cols-2 gap-3 rounded-2xl border border-neutral-200/80 bg-surface p-4 text-xs dark:border-white/10 dark:bg-black"
 					>
 						<div>
-							<p class="text-neutral-500 dark:text-neutral-400">Total Transaksi</p>
-							<p class="mt-0.5 text-lg font-bold text-neutral-950 dark:text-white">
-								{branch.orderCount}
+							<p class="text-neutral-500 dark:text-neutral-400">
+								Omzet Lunas {data.selectedYear}
+							</p>
+							<p class="mt-0.5 text-lg font-bold text-emerald-700 dark:text-emerald-400">
+								{formatRupiah(perf.annualPaidIncome)}
+							</p>
+							<p class="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+								Total semua waktu: {formatRupiah(branch.totalRevenue)} ({branch.orderCount} trx)
 							</p>
 						</div>
 						<div>
-							<p class="text-neutral-500 dark:text-neutral-400">Omzet Lunas</p>
-							<p class="mt-0.5 text-lg font-bold text-emerald-700 dark:text-emerald-400">
-								{formatRupiah(branch.totalRevenue)}
+							<div class="flex items-center justify-between gap-1">
+								<p class="text-neutral-500 dark:text-neutral-400">
+									Target Income {data.selectedYear}
+								</p>
+								{#if data.isSuperAdmin}
+									<button
+										type="button"
+										onclick={() => openTargetModal(branch)}
+										class="text-[11px] font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+									>
+										Atur ✎
+									</button>
+								{/if}
+							</div>
+							<p class="mt-0.5 text-lg font-bold text-neutral-950 dark:text-white">
+								{tp.hasTarget ? formatRupiah(tp.targetAmount) : 'Belum diatur'}
+							</p>
+							<p class="mt-0.5 text-[11px] font-semibold {lvl.accentTextClass}">
+								Level {lvl.label} ({lvl.shortRange})
 							</p>
 						</div>
+
+						{#if tp.hasTarget}
+							<div class="col-span-2 border-t border-neutral-200/80 pt-2.5 dark:border-white/10">
+								<div class="flex items-center justify-between text-[11px]">
+									<span class="font-bold text-neutral-700 dark:text-neutral-200">
+										Pencapaian Target: {tp.percent}%
+									</span>
+									<span class="text-neutral-500 dark:text-neutral-400">
+										{tp.isAchieved
+											? '✓ Target tercapai!'
+											: `Kurang ${formatRupiah(tp.remainingAmount)}`}
+									</span>
+								</div>
+								<div
+									class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-white/10"
+								>
+									<div
+										class="h-full rounded-full transition-all {tp.isAchieved
+											? 'bg-emerald-600 dark:bg-emerald-400'
+											: lvl.barClass}"
+										style={`width: ${tp.percent}%`}
+									></div>
+								</div>
+								{#if perf.targetNotes}
+									<p class="mt-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+										Catatan: {perf.targetNotes}
+									</p>
+								{/if}
+							</div>
+						{/if}
 					</div>
 
 					<div class="text-xs">
@@ -461,7 +601,7 @@
 						<tr>
 							<th class="py-2.5 pr-3 font-semibold">Nama &amp; Email</th>
 							<th class="px-3 py-2.5 font-semibold">Peran</th>
-							<th class="px-3 py-2.5 font-semibold">Penugasan Cabang</th>
+							<th class="px-3 py-2.5 font-semibold">Penugasan Cabang &amp; Level</th>
 							<th class="py-2.5 pl-3 text-right font-semibold">Aksi</th>
 						</tr>
 					</thead>
@@ -488,7 +628,22 @@
 									</span>
 								</td>
 								<td class="px-3 py-3 text-xs text-neutral-600 dark:text-neutral-300">
-									{member.role === 'admin' ? 'Semua Cabang' : (assigned?.name ?? 'Belum dipilih')}
+									{#if member.role === 'admin'}
+										Semua Cabang
+									{:else if assigned}
+										<div class="flex flex-wrap items-center gap-1.5">
+											<span class="font-semibold text-neutral-950 dark:text-white"
+												>{assigned.name}</span
+											>
+											<span
+												class="rounded-full border px-2 py-0.5 text-[11px] font-bold {assigned.performance.level.badgeClass}"
+											>
+												Level {assigned.performance.level.label}
+											</span>
+										</div>
+									{:else}
+										Belum dipilih
+									{/if}
 								</td>
 								<td class="py-3 pl-3 text-right">
 									<button
@@ -663,6 +818,27 @@
 		</div>
 
 		{#if data.isSuperAdmin}
+			<div>
+				<label
+					for="br-target"
+					class="block text-sm font-semibold text-neutral-700 dark:text-neutral-300"
+				>
+					Target Income Tahunan {data.selectedYear} (Rp)
+				</label>
+				<input
+					id="br-target"
+					type="number"
+					min="0"
+					max="100000000000"
+					step="1000000"
+					bind:value={annualIncomeTarget}
+					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+				/>
+				<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+					Hanya Super Admin yang dapat menentukan target income cabang (contoh: 50jt Epic, 500jt Legend, 1M Glory).
+				</p>
+			</div>
+
 			<div
 				class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-200/80 bg-surface px-4 py-3 text-xs dark:border-white/10 dark:bg-black"
 			>
@@ -885,6 +1061,116 @@
 					class="rounded-full bg-neutral-950 px-5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 				>
 					{staffSaving ? 'Menyimpan...' : 'Simpan Peran'}
+				</button>
+			</div>
+		</form>
+	{/if}
+</Modal>
+
+<Modal
+	open={Boolean(targetingBranch)}
+	title={targetingBranch
+		? `Atur Target Income — ${targetingBranch.name} (${targetYear})`
+		: 'Atur Target Income Cabang'}
+	subtitle="Target income tahunan cabang ditetapkan Super Admin dan menjadi acuan performa admin cabang."
+	maxWidthClass="max-w-md"
+	onClose={() => (targetingBranch = null)}
+>
+	{#if targetingBranch}
+		<form onsubmit={handleSaveTarget} class="space-y-4">
+			{#if targetError}
+				<div
+					role="alert"
+					class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200"
+				>
+					{targetError}
+				</div>
+			{/if}
+
+			<div
+				class="rounded-2xl border border-neutral-200/80 bg-surface p-3.5 text-xs dark:border-white/10 dark:bg-black"
+			>
+				<p class="text-neutral-500 dark:text-neutral-400">
+					Omzet Lunas {targetYear}:
+					<strong class="ml-1 text-emerald-700 dark:text-emerald-400"
+						>{formatRupiah(targetingBranch.performance.annualPaidIncome)}</strong
+					>
+				</p>
+				<p class="mt-1 text-neutral-500 dark:text-neutral-400">
+					Level Cabang:
+					<strong class="ml-1 text-neutral-950 dark:text-white"
+						>Level {targetingBranch.performance.level.label}</strong
+					>
+					({targetingBranch.performance.level.shortRange})
+				</p>
+			</div>
+
+			<div>
+				<label
+					for="br-tgt-amt"
+					class="block text-xs font-bold text-neutral-700 dark:text-neutral-300"
+				>
+					Target Income Tahun {targetYear} (Rp) *
+				</label>
+				<input
+					id="br-tgt-amt"
+					type="number"
+					min="0"
+					max="100000000000"
+					step="1000000"
+					required
+					bind:value={targetAmount}
+					class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+				/>
+				<div class="mt-2 flex flex-wrap gap-1.5">
+					{#each [
+						{ label: '50 jt (Epic)', amount: 50_000_000 },
+						{ label: '250 jt (Legend)', amount: 250_000_000 },
+						{ label: '500 jt (Legend)', amount: 500_000_000 },
+						{ label: '1 M (Glory)', amount: 1_000_000_000 }
+					] as preset (preset.amount)}
+						<button
+							type="button"
+							onclick={() => (targetAmount = preset.amount)}
+							class="rounded-full border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-bold text-neutral-700 transition hover:border-neutral-950 dark:border-white/15 dark:bg-black dark:text-neutral-200 dark:hover:border-white"
+						>
+							{preset.label}
+						</button>
+					{/each}
+				</div>
+			</div>
+
+			<div>
+				<label
+					for="br-tgt-notes"
+					class="block text-xs font-bold text-neutral-700 dark:text-neutral-300"
+				>
+					Catatan Target (Opsional)
+				</label>
+				<textarea
+					id="br-tgt-notes"
+					rows="2"
+					maxlength="400"
+					bind:value={targetNotes}
+					placeholder="Mis. Target Q1–Q4 termasuk musim wisuda & event instansi"
+					class="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+				></textarea>
+			</div>
+
+			<div class="flex justify-end gap-2 pt-2">
+				<button
+					type="button"
+					onclick={() => (targetingBranch = null)}
+					class="rounded-full border border-neutral-300 px-4 py-2 text-xs font-bold text-neutral-700 dark:border-white/20 dark:text-neutral-200"
+				>
+					Batal
+				</button>
+				<button
+					type="submit"
+					disabled={targetSaving}
+					class="rounded-full bg-neutral-950 px-5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+				>
+					{targetSaving ? 'Menyimpan...' : 'Simpan Target'}
 				</button>
 			</div>
 		</form>

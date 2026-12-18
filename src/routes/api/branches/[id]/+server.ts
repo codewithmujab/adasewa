@@ -8,7 +8,9 @@ import {
 	requireAdmin
 } from '#lib/server/api/response';
 import { branches, type NewBranch } from '#lib/server/db/schema';
+import { upsertBranchIncomeTarget } from '#lib/server/branches';
 import { branchIdParamSchema, updateBranchSchema } from '#lib/schemas/branch';
+import { getCurrentWibYear } from '#lib/utils/branch-level';
 import type { RequestHandler } from './$types';
 
 export const PATCH: RequestHandler = async ({ params, request, locals }) => {
@@ -63,6 +65,15 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 
 		if (!updated) {
 			return apiError('Cabang tidak ditemukan.', { status: 404 });
+		}
+
+		if (input.annualIncomeTarget !== undefined && isSuperAdmin) {
+			await upsertBranchIncomeTarget(locals.db, {
+				branchId: updated.id,
+				year: getCurrentWibYear(),
+				targetAmount: input.annualIncomeTarget,
+				updatedBy: currentUser.id
+			});
 		}
 
 		return apiSuccess(updated, {

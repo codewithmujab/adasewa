@@ -25,6 +25,7 @@
 			userEmail={data.user.email}
 			isSuperAdmin={data.isSuperAdmin}
 			branchName={data.assignedBranch?.name ?? null}
+			branchLevel={data.assignedBranchPerformance?.level ?? null}
 		/>
 	</aside>
 
@@ -82,6 +83,7 @@
 					userEmail={data.user.email}
 					isSuperAdmin={data.isSuperAdmin}
 					branchName={data.assignedBranch?.name ?? null}
+					branchLevel={data.assignedBranchPerformance?.level ?? null}
 					onNavigate={() => (mobileDrawerOpen = false)}
 				/>
 			</div>

@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+	bigint,
 	boolean,
 	index,
 	integer,
@@ -75,10 +76,21 @@ export interface CmsRentalTerm {
 	desc: string;
 }
 
+export interface CmsPointClaimTier {
+	tierKey: 'claim_1' | 'claim_2' | 'claim_3';
+	label: string;
+	pointsRequired: number;
+	rewardTitle: string;
+	rewardDescription: string;
+}
+
 export interface CmsPointRules {
+	earnBaseIdr?: number;
+	earnMultiplier?: number;
 	earnUnitIdr?: number;
 	valueIdr?: number;
 	maxRedeemRatio?: number;
+	claimTiers?: CmsPointClaimTier[];
 }
 
 export interface CompanyCmsConfig {
@@ -569,6 +581,68 @@ export const pointTransactions = pgTable(
 );
 
 // ============================================================================
+// Tabel Pengajuan Klaim Poin Berjenjang (Klaim 1 / 2 / 3)
+// ============================================================================
+
+export const pointClaims = pgTable(
+	'point_claims',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		claimCode: varchar('claim_code', { length: 32 }).notNull().unique(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		tierKey: varchar('tier_key', { length: 32 }).notNull(),
+		tierLabel: varchar('tier_label', { length: 64 }).notNull(),
+		rewardTitle: varchar('reward_title', { length: 180 }).notNull(),
+		rewardDescription: text('reward_description').notNull(),
+		pointsCost: integer('points_cost').notNull(),
+		status: varchar('status', { length: 24 }).notNull().default('pending'),
+		customerNote: text('customer_note'),
+		adminNote: text('admin_note'),
+		processedBy: text('processed_by').references(() => user.id, { onDelete: 'set null' }),
+		processedAt: timestamp('processed_at', { withTimezone: true }),
+		refundedAt: timestamp('refunded_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.notNull()
+			.defaultNow()
+			.$onUpdate(() => new Date())
+	},
+	(table) => [
+		index('point_claims_user_created_idx').on(table.userId, table.createdAt),
+		index('point_claims_status_created_idx').on(table.status, table.createdAt)
+	]
+);
+
+// ============================================================================
+// Tabel Target Income Tahunan per Cabang (Diatur oleh Super Admin)
+// ============================================================================
+
+export const branchIncomeTargets = pgTable(
+	'branch_income_targets',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: uuid('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		year: integer('year').notNull(),
+		targetAmount: bigint('target_amount', { mode: 'number' }).notNull().default(0),
+		notes: text('notes'),
+		updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.notNull()
+			.defaultNow()
+			.$onUpdate(() => new Date())
+	},
+	(table) => [
+		uniqueIndex('branch_income_targets_branch_year_uidx').on(table.branchId, table.year),
+		index('branch_income_targets_year_idx').on(table.year)
+	]
+);
+
+// ============================================================================
 // Tabel Keranjang Sewa Tersinkronisasi per User (Database-Persisted Cart)
 // ============================================================================
 
@@ -594,7 +668,8 @@ export const userRelations = relations(user, ({ many }) => ({
 	sessions: many(session),
 	accounts: many(account),
 	orders: many(rentalOrders),
-	pointTransactions: many(pointTransactions)
+	pointTransactions: many(pointTransactions),
+	pointClaims: many(pointClaims)
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -663,6 +738,24 @@ export const pointTransactionsRelations = relations(pointTransactions, ({ one })
 	})
 }));
 
+export const pointClaimsRelations = relations(pointClaims, ({ one }) => ({
+	user: one(user, {
+		fields: [pointClaims.userId],
+		references: [user.id]
+	}),
+	processor: one(user, {
+		fields: [pointClaims.processedBy],
+		references: [user.id]
+	})
+}));
+
+export const branchIncomeTargetsRelations = relations(branchIncomeTargets, ({ one }) => ({
+	branch: one(branches, {
+		fields: [branchIncomeTargets.branchId],
+		references: [branches.id]
+	})
+}));
+
 // ============================================================================
 // Tipe Inferred
 // ============================================================================
@@ -690,6 +783,12 @@ export type NewRentalOrderItem = typeof rentalOrderItems.$inferInsert;
 
 export type PointTransaction = typeof pointTransactions.$inferSelect;
 export type NewPointTransaction = typeof pointTransactions.$inferInsert;
+
+export type PointClaim = typeof pointClaims.$inferSelect;
+export type NewPointClaim = typeof pointClaims.$inferInsert;
+
+export type BranchIncomeTarget = typeof branchIncomeTargets.$inferSelect;
+export type NewBranchIncomeTarget = typeof branchIncomeTargets.$inferInsert;
 
 export type PromoCode = typeof promoCodes.$inferSelect;
 export type NewPromoCode = typeof promoCodes.$inferInsert;

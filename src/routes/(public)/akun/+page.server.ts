@@ -1,10 +1,12 @@
 import { redirect } from '@sveltejs/kit';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import {
+	pointClaims,
 	pointTransactions,
 	rentalOrderItems,
 	rentalOrders,
 	user,
+	type PointClaim,
 	type PointTransaction,
 	type RentalOrder,
 	type RentalOrderItem
@@ -21,49 +23,62 @@ export const load: PageServerLoad = async ({ locals }) => {
 		redirect(303, '/login?redirectTo=%2Fakun');
 	}
 
-	const [orders, pointBalance, pointHistory, pointTotalsRows, orderStatsRows, profileRows] =
-		await Promise.all([
-			locals.db
-				.select()
-				.from(rentalOrders)
-				.where(eq(rentalOrders.userId, locals.user.id))
-				.orderBy(desc(rentalOrders.createdAt))
-				.limit(100),
-			getUserPointBalance(locals.db, locals.user.id),
-			locals.db
-				.select()
-				.from(pointTransactions)
-				.where(eq(pointTransactions.userId, locals.user.id))
-				.orderBy(desc(pointTransactions.createdAt))
-				.limit(50),
-			locals.db
-				.select({
-					totalEarned: sql<number>`coalesce(sum(CASE WHEN ${pointTransactions.points} > 0 THEN ${pointTransactions.points} ELSE 0 END), 0)::int`,
-					totalRedeemed: sql<number>`coalesce(sum(CASE WHEN ${pointTransactions.points} < 0 THEN abs(${pointTransactions.points}) ELSE 0 END), 0)::int`
-				})
-				.from(pointTransactions)
-				.where(eq(pointTransactions.userId, locals.user.id)),
-			locals.db
-				.select({
-					totalOrders: sql<number>`count(*)::int`,
-					pendingPayment: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.orderStatus} != 'cancelled' AND (${rentalOrders.orderStatus} = 'pending_payment' OR ${rentalOrders.paymentStatus} IN ('unpaid', 'waiting_verification', 'failed')) THEN 1 ELSE 0 END), 0)::int`,
-					activeRentals: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.orderStatus} IN ('confirmed', 'active_rental') THEN 1 ELSE 0 END), 0)::int`,
-					returnInProgress: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.orderStatus} = 'return_requested' THEN 1 ELSE 0 END), 0)::int`,
-					completedReturned: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.orderStatus} = 'returned' THEN 1 ELSE 0 END), 0)::int`
-				})
-				.from(rentalOrders)
-				.where(eq(rentalOrders.userId, locals.user.id)),
-			locals.db
-				.select({
-					phone: user.phone,
-					emergencyPhone: user.emergencyPhone,
-					deliveryRegion: user.deliveryRegion,
-					deliveryAddress: user.deliveryAddress
-				})
-				.from(user)
-				.where(eq(user.id, locals.user.id))
-				.limit(1)
-		]);
+	const [
+		orders,
+		pointBalance,
+		pointHistory,
+		pointTotalsRows,
+		orderStatsRows,
+		profileRows,
+		userPointClaims
+	] = await Promise.all([
+		locals.db
+			.select()
+			.from(rentalOrders)
+			.where(eq(rentalOrders.userId, locals.user.id))
+			.orderBy(desc(rentalOrders.createdAt))
+			.limit(100),
+		getUserPointBalance(locals.db, locals.user.id),
+		locals.db
+			.select()
+			.from(pointTransactions)
+			.where(eq(pointTransactions.userId, locals.user.id))
+			.orderBy(desc(pointTransactions.createdAt))
+			.limit(50),
+		locals.db
+			.select({
+				totalEarned: sql<number>`coalesce(sum(CASE WHEN ${pointTransactions.points} > 0 THEN ${pointTransactions.points} ELSE 0 END), 0)::int`,
+				totalRedeemed: sql<number>`coalesce(sum(CASE WHEN ${pointTransactions.points} < 0 THEN abs(${pointTransactions.points}) ELSE 0 END), 0)::int`
+			})
+			.from(pointTransactions)
+			.where(eq(pointTransactions.userId, locals.user.id)),
+		locals.db
+			.select({
+				totalOrders: sql<number>`count(*)::int`,
+				pendingPayment: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.orderStatus} != 'cancelled' AND (${rentalOrders.orderStatus} = 'pending_payment' OR ${rentalOrders.paymentStatus} IN ('unpaid', 'waiting_verification', 'failed')) THEN 1 ELSE 0 END), 0)::int`,
+				activeRentals: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.orderStatus} IN ('confirmed', 'active_rental') THEN 1 ELSE 0 END), 0)::int`,
+				returnInProgress: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.orderStatus} = 'return_requested' THEN 1 ELSE 0 END), 0)::int`,
+				completedReturned: sql<number>`coalesce(sum(CASE WHEN ${rentalOrders.orderStatus} = 'returned' THEN 1 ELSE 0 END), 0)::int`
+			})
+			.from(rentalOrders)
+			.where(eq(rentalOrders.userId, locals.user.id)),
+		locals.db
+			.select({
+				phone: user.phone,
+				emergencyPhone: user.emergencyPhone,
+				deliveryRegion: user.deliveryRegion,
+				deliveryAddress: user.deliveryAddress
+			})
+			.from(user)
+			.where(eq(user.id, locals.user.id))
+			.limit(1),
+		locals.db
+			.select()
+			.from(pointClaims)
+			.where(eq(pointClaims.userId, locals.user.id))
+			.orderBy(desc(pointClaims.createdAt))
+			.limit(30)
+	]);
 
 	const itemsByOrderId = new Map<string, RentalOrderItem[]>();
 	if (orders.length > 0) {
@@ -117,7 +132,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			balance: pointBalance,
 			totalEarned: pointTotals?.totalEarned ?? 0,
 			totalRedeemed: pointTotals?.totalRedeemed ?? 0,
-			history: pointHistory as PointTransaction[]
+			history: pointHistory as PointTransaction[],
+			claims: userPointClaims as PointClaim[]
 		}
 	};
 };

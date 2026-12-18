@@ -8,7 +8,9 @@ import {
 	requireSuperAdmin
 } from '#lib/server/api/response';
 import { branchItemStocks, branches, rentalItems } from '#lib/server/db/schema';
+import { upsertBranchIncomeTarget } from '#lib/server/branches';
 import { createBranchSchema, slugify } from '#lib/schemas/branch';
+import { getCurrentWibYear } from '#lib/utils/branch-level';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
@@ -79,6 +81,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 		if (!created) {
 			return apiError('Gagal menyimpan cabang baru.', { status: 500 });
+		}
+
+		if (input.annualIncomeTarget !== undefined) {
+			await upsertBranchIncomeTarget(locals.db, {
+				branchId: created.id,
+				year: getCurrentWibYear(),
+				targetAmount: input.annualIncomeTarget,
+				updatedBy: locals.user!.id
+			});
 		}
 
 		// Otomatis isi stok & harga awal untuk semua barang master ke cabang baru

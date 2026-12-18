@@ -42,7 +42,8 @@ export const createBranchSchema = z.object({
 	deliveryFeeDefault: z.number().int().min(0).max(10_000_000).default(50000),
 	operatingHours: z.string().trim().min(3).max(120).default('Senin – Minggu, 08.00 – 21.00 WIB'),
 	isActive: z.boolean().default(true),
-	sortOrder: z.number().int().min(0).max(999).default(0)
+	sortOrder: z.number().int().min(0).max(999).default(0),
+	annualIncomeTarget: z.number().int().min(0).max(100_000_000_000).optional()
 });
 
 export const updateBranchSchema = z
@@ -56,11 +57,29 @@ export const updateBranchSchema = z
 		deliveryFeeDefault: z.number().int().min(0).max(10_000_000).optional(),
 		operatingHours: z.string().trim().min(3).max(120).optional(),
 		isActive: z.boolean().optional(),
-		sortOrder: z.number().int().min(0).max(999).optional()
+		sortOrder: z.number().int().min(0).max(999).optional(),
+		annualIncomeTarget: z.number().int().min(0).max(100_000_000_000).optional()
 	})
 	.refine((data) => Object.values(data).some((v) => v !== undefined), {
 		message: 'Minimal satu field harus dikirim untuk memperbarui cabang.'
 	});
+
+export const upsertBranchIncomeTargetSchema = z.object({
+	branchId: uuidSchema,
+	year: z.number().int().min(2020).max(2100),
+	targetAmount: z
+		.number()
+		.int('Target income harus bilangan bulat.')
+		.min(0, 'Target income minimal Rp0.')
+		.max(100_000_000_000, 'Target income terlalu besar.'),
+	notes: z
+		.string()
+		.trim()
+		.max(400, 'Catatan maksimal 400 karakter.')
+		.nullable()
+		.optional()
+		.transform((val) => (val && val.length > 0 ? val : null))
+});
 
 export const upsertBranchStockSchema = z.object({
 	branchId: uuidSchema,
