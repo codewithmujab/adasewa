@@ -506,6 +506,8 @@ export const rentalOrders = pgTable(
 
 		// Siklus hidup sewa & pengembalian barang
 		orderStatus: varchar('order_status', { length: 32 }).notNull().default('pending_payment'),
+		stockDeductedAt: timestamp('stock_deducted_at', { withTimezone: true }),
+		stockRestoredAt: timestamp('stock_restored_at', { withTimezone: true }),
 		returnMethod: varchar('return_method', { length: 24 }),
 		returnRequestedAt: timestamp('return_requested_at', { withTimezone: true }),
 		returnedAt: timestamp('returned_at', { withTimezone: true }),

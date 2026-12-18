@@ -27,6 +27,11 @@ import {
 	type RentalOrder,
 	type RentalOrderItem
 } from '#lib/server/db/schema';
+import {
+	deductBranchStocksForOrder,
+	restoreBranchStocksRaw,
+	type StockLineDelta
+} from '#lib/server/inventory';
 import { getUserPointBalance, recordPointMovement } from '#lib/server/points';
 import {
 	decrementPromoUsage,
@@ -224,6 +229,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				and(
 					eq(rentalOrders.branchId, selectedBranch.id),
 					notInArray(rentalOrders.orderStatus, ['cancelled', 'returned']),
+					sql`${rentalOrders.stockDeductedAt} IS NULL`,
 					lte(rentalOrders.startDate, input.endDate),
 					gte(rentalOrders.endDate, input.startDate),
 					inArray(rentalOrderItems.rentalItemId, uniqueItemIds)
@@ -400,6 +406,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	let promoIncremented = false;
 	let pointsDebited = false;
 	let redeemedTxId: string | null = null;
+	let deductedStocks: StockLineDelta[] = [];
 	let createdOrderId: string | null = null;
 	let finalOrderCode = generateOrderCode(selectedBranch.code);
 
@@ -407,6 +414,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		try {
 			if (createdOrderId) {
 				await locals.db.delete(rentalOrders).where(eq(rentalOrders.id, createdOrderId));
+			}
+			if (deductedStocks.length > 0) {
+				await restoreBranchStocksRaw(locals.db, selectedBranch.id, deductedStocks);
+				deductedStocks = [];
 			}
 			if (pointsDebited && pointsRedeemed > 0) {
 				await recordPointMovement(locals.db, {
@@ -426,10 +437,29 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	};
 
 	try {
+		// 0. Kurangi stok cabang secara atomik agar etalase langsung mencerminkan stok tersedia
+		const stockDeduction = await deductBranchStocksForOrder(
+			locals.db,
+			selectedBranch.id,
+			preparedLines.map((line) => ({
+				rentalItemId: line.rentalItemId,
+				quantity: line.quantity
+			}))
+		);
+		if (!stockDeduction.ok) {
+			const failedName = itemMap.get(stockDeduction.failedItemId)?.name ?? 'Barang';
+			return apiError(
+				`Stok "${failedName}" di ${selectedBranch.name} tidak mencukupi atau baru saja habis.`,
+				{ status: 409 }
+			);
+		}
+		deductedStocks = stockDeduction.deducted;
+
 		// Kunci kuota promo secara atomik
 		if (appliedPromoId) {
 			const incremented = await incrementPromoUsage(locals.db, appliedPromoId);
 			if (!incremented) {
+				await rollbackOnFailure();
 				return apiError(`Kuota kode promo "${appliedPromoCode}" baru saja habis.`, {
 					status: 409
 				});
@@ -447,9 +477,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				description: `Pemakaian ${pointsRedeemed} poin untuk potongan pesanan ${finalOrderCode}`
 			});
 			if (!debited) {
-				if (promoIncremented && appliedPromoId) {
-					await decrementPromoUsage(locals.db, appliedPromoId);
-				}
+				await rollbackOnFailure();
 				return apiError('Saldo Rekening Poin tidak mencukupi. Silakan muat ulang halaman.', {
 					status: 409
 				});
@@ -504,7 +532,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 						paymentProvider: 'whatsapp_manual',
 						paymentReference,
 						paymentStatus: 'unpaid',
-						orderStatus: 'pending_payment'
+						orderStatus: 'pending_payment',
+						stockDeductedAt: new Date()
 					})
 					.returning();
 				createdOrder = inserted;

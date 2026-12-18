@@ -17,6 +17,7 @@ import {
 	orderIdParamSchema
 } from '#lib/schemas/order';
 import { getCompanySettings } from '#lib/server/cms/defaults';
+import { restoreOrderBranchStocksOnce, type StockLineDelta } from '#lib/server/inventory';
 import { awardOrderReturnPoints, refundOrderRedeemedPoints } from '#lib/server/points';
 import { restoreOrderPromoUsageOnce } from '#lib/server/promo';
 import { resolvePointRules } from '#lib/utils/cms';
@@ -270,21 +271,6 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		}
 	}
 
-	// Jika pesanan dibatalkan: kembalikan poin & kuota promo tepat satu kali secara atomik
-	if (resolvedOrderStatus === 'cancelled' && existing.orderStatus !== 'cancelled') {
-		if (existing.pointsRedeemed > 0) {
-			await refundOrderRedeemedPoints(locals.db, {
-				orderId: existing.id,
-				orderCode: existing.orderCode,
-				userId: existing.userId,
-				pointsRedeemed: existing.pointsRedeemed
-			});
-		}
-		if (existing.promoId) {
-			await restoreOrderPromoUsageOnce(locals.db, existing.id, existing.promoId);
-		}
-	}
-
 	// Perbarui status pengembalian per barang jika dikirim atau otomatis saat status "returned"
 	if (input.itemReturns && input.itemReturns.length > 0) {
 		for (const itemRet of input.itemReturns) {
@@ -327,13 +313,108 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		.from(rentalOrderItems)
 		.where(eq(rentalOrderItems.orderId, existing.id));
 
+	// Kembalikan stok cabang otomatis saat barang dikembalikan dalam kondisi baik, atau saat pesanan dibatalkan
+	let restoredStockUnits = 0;
+	let stockHeldForDamage = false;
+
+	if (
+		resolvedOrderStatus === 'returned' &&
+		existing.stockDeductedAt &&
+		!existing.stockRestoredAt &&
+		existing.branchId
+	) {
+		const itemsToRestore: StockLineDelta[] = [];
+		const hasPerItemInput = Boolean(input.itemReturns && input.itemReturns.length > 0);
+		const isOrderDamaged =
+			resolvedReturnCondition === 'damaged' || resolvedReturnCondition === 'missing_part';
+
+		for (const line of updatedItems) {
+			if (!line.rentalItemId) continue;
+			if (hasPerItemInput) {
+				if (line.returnCondition === 'good' && line.returnedQty > 0) {
+					itemsToRestore.push({
+						rentalItemId: line.rentalItemId,
+						quantity: Math.min(line.quantity, line.returnedQty)
+					});
+				}
+			} else if (!isOrderDamaged) {
+				itemsToRestore.push({
+					rentalItemId: line.rentalItemId,
+					quantity: line.quantity
+				});
+			}
+		}
+
+		const restoreRes = await restoreOrderBranchStocksOnce(locals.db, {
+			orderId: existing.id,
+			branchId: existing.branchId,
+			itemsToRestore
+		});
+		if (restoreRes.claimed) {
+			restoredStockUnits = restoreRes.totalRestoredUnits;
+			if (restoredStockUnits === 0 && updatedItems.length > 0) {
+				stockHeldForDamage = true;
+			}
+			const [refreshed] = await locals.db
+				.select()
+				.from(rentalOrders)
+				.where(eq(rentalOrders.id, existing.id))
+				.limit(1);
+			if (refreshed) updated = refreshed;
+		}
+	}
+
+	// Jika pesanan dibatalkan: kembalikan stok cabang, poin & kuota promo tepat satu kali secara atomik
+	if (resolvedOrderStatus === 'cancelled' && existing.orderStatus !== 'cancelled') {
+		if (existing.stockDeductedAt && !existing.stockRestoredAt && existing.branchId) {
+			const cancelRestore = await restoreOrderBranchStocksOnce(locals.db, {
+				orderId: existing.id,
+				branchId: existing.branchId,
+				itemsToRestore: updatedItems
+					.filter((line): line is typeof line & { rentalItemId: string } =>
+						Boolean(line.rentalItemId)
+					)
+					.map((line) => ({
+						rentalItemId: line.rentalItemId,
+						quantity: line.quantity
+					}))
+			});
+			if (cancelRestore.claimed) {
+				restoredStockUnits = cancelRestore.totalRestoredUnits;
+				const [refreshed] = await locals.db
+					.select()
+					.from(rentalOrders)
+					.where(eq(rentalOrders.id, existing.id))
+					.limit(1);
+				if (refreshed) updated = refreshed;
+			}
+		}
+		if (existing.pointsRedeemed > 0) {
+			await refundOrderRedeemedPoints(locals.db, {
+				orderId: existing.id,
+				orderCode: existing.orderCode,
+				userId: existing.userId,
+				pointsRedeemed: existing.pointsRedeemed
+			});
+		}
+		if (existing.promoId) {
+			await restoreOrderPromoUsageOnce(locals.db, existing.id, existing.promoId);
+		}
+	}
+
 	const justVerifiedPayment = input.paymentStatus === 'paid' && existing.paymentStatus !== 'paid';
+	const stockSuffix =
+		restoredStockUnits > 0
+			? ` Stok +${restoredStockUnits} unit otomatis kembali tersedia di katalog cabang.`
+			: stockHeldForDamage
+				? ' Stok ditahan karena barang dikembalikan dalam kondisi rusak/kurang.'
+				: '';
 	const successMessage =
 		awardedPointsNow > 0
-			? `Transaksi diperbarui & +${awardedPointsNow} Poin otomatis masuk ke Rekening Poin penyewa.`
+			? `Transaksi diperbarui & +${awardedPointsNow} Poin otomatis masuk ke Rekening Poin penyewa.${stockSuffix}`
 			: justVerifiedPayment
-				? `Pembayaran pesanan ${existing.orderCode} berhasil diverifikasi LUNAS.`
-				: 'Transaksi dan status pengembalian berhasil diperbarui.';
+				? `Pembayaran pesanan ${existing.orderCode} berhasil diverifikasi LUNAS.${stockSuffix}`
+				: `Transaksi dan status pengembalian berhasil diperbarui.${stockSuffix}`;
 
 	return apiSuccess(
 		{ ...updated, items: updatedItems },
