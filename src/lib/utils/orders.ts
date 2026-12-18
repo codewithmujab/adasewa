@@ -3,28 +3,16 @@ import { extractWhatsAppNumber, formatRupiah } from '#lib/utils/catalog';
 
 export const DELIVERY_REGIONS = [
 	{
-		value: 'DKI Jakarta',
-		label: 'DKI Jakarta',
+		value: 'Bogor',
+		label: 'Bogor',
 		fee: 50000,
-		areas: 'Jakarta Pusat, Selatan, Barat, Timur & Utara'
+		areas: 'Kota Bogor, Kabupaten Bogor & sekitar'
 	},
 	{
-		value: 'Jawa Barat',
-		label: 'Jawa Barat',
-		fee: 75000,
-		areas: 'Bogor, Depok, Bekasi, Bandung, Cikarang & sekitar'
-	},
-	{
-		value: 'Jawa Tengah',
-		label: 'Jawa Tengah',
-		fee: 100000,
-		areas: 'Semarang, Solo, Magelang, Purwokerto & sekitar'
-	},
-	{
-		value: 'D.I. Yogyakarta',
-		label: 'D.I. Yogyakarta',
-		fee: 100000,
-		areas: 'Kota Yogyakarta, Sleman, Bantul & sekitar'
+		value: 'Depok',
+		label: 'Depok',
+		fee: 40000,
+		areas: 'Kota Depok, Margonda, Beji, Sawangan & sekitar'
 	}
 ] as const;
 
@@ -409,7 +397,7 @@ export function getDeliveryFee(
 ): number {
 	if (deliveryMethod === 'pickup') return 0;
 	const found = DELIVERY_REGIONS.find((r) => r.value === region);
-	return found ? found.fee : 75000;
+	return found ? found.fee : 50000;
 }
 
 export function isValidIsoCalendarDate(value: string): boolean {

@@ -27,7 +27,8 @@ export const load: LayoutServerLoad = async ({ locals, setHeaders, url }) => {
 		'/portal-asw/settings',
 		'/portal-asw/services',
 		'/portal-asw/portfolios',
-		'/portal-asw/points'
+		'/portal-asw/points',
+		'/portal-asw/blog'
 	];
 	if (
 		role === 'branch_admin' &&

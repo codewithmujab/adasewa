@@ -741,7 +741,7 @@
 					id="st-cms-regions"
 					rows="4"
 					bind:value={deliveryRegionsText}
-					placeholder="DKI Jakarta | Jakarta Pusat, Selatan, Barat, Timur & Utara"
+					placeholder="Bogor | Kota Bogor, Kabupaten Bogor & sekitar"
 					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 font-mono text-xs text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
 				></textarea>
 			</div>

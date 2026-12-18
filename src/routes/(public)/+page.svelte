@@ -5,6 +5,7 @@
 	import RentalItemCard from '#lib/components/public/RentalItemCard.svelte';
 	import { rentalCart } from '#lib/stores/cart.svelte';
 	import { buildBranchWhatsAppUrl, formatRupiah } from '#lib/utils/catalog';
+	import { formatBlogDate } from '#lib/utils/blog';
 	import { formatPromoBadge, formatPromoDetail } from '#lib/utils/promo';
 	import type { PageData } from './$types';
 
@@ -471,7 +472,7 @@
 										<button
 											type="button"
 											onclick={() => rentalCart.selectBranch(branch)}
-											class="flex-1 rounded-full px-3.5 py-2 text-xs font-bold transition {isSelected
+											class="flex-1 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition {isSelected
 												? 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-black'
 												: 'bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200'}"
 										>
@@ -485,7 +486,7 @@
 											)}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="rounded-full border border-neutral-300 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-white dark:hover:bg-white/15"
+											class="whitespace-nowrap rounded-full border border-neutral-300 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-white dark:hover:bg-white/15"
 										>
 											WA Cabang
 										</a>
@@ -541,19 +542,19 @@
 					</div>
 
 					<div
-						class="mt-8 flex flex-wrap gap-2.5 border-t border-neutral-200 pt-6 dark:border-white/15"
+						class="mt-8 grid grid-cols-2 gap-2.5 border-t border-neutral-200 pt-6 dark:border-white/15"
 					>
 						<a
 							href="/keranjang"
-							class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+							class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-neutral-950 px-4 py-3 text-sm font-bold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 						>
-							Buka Keranjang Sewa →
+							Keranjang →
 						</a>
 						<a
 							href="/akun"
-							class="inline-flex flex-1 items-center justify-center rounded-full border border-neutral-300 px-5 py-3.5 text-sm font-bold text-neutral-950 transition hover:border-neutral-950 hover:bg-neutral-100 dark:border-white/25 dark:text-white dark:hover:border-white dark:hover:bg-white/10"
+							class="inline-flex items-center justify-center whitespace-nowrap rounded-full border border-neutral-300 px-4 py-3 text-sm font-bold text-neutral-950 transition hover:border-neutral-950 hover:bg-neutral-100 dark:border-white/25 dark:text-white dark:hover:border-white dark:hover:bg-white/10"
 						>
-							Dashboard Pemesan
+							Akun Saya
 						</a>
 					</div>
 				</div>
@@ -653,6 +654,90 @@
 			</div>
 		</div>
 	</section>
+
+	<!-- Artikel & Panduan Blog Terbaru (tampil jika sudah ada artikel terbit) -->
+	{#if data.latestBlogPosts.length > 0}
+		<section
+			class="border-t border-neutral-200/80 bg-surface py-20 sm:py-24 dark:border-white/10 dark:bg-black"
+		>
+			<div class="mx-auto max-w-6xl px-6">
+				<div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+					<div class="max-w-2xl">
+						<span
+							class="inline-flex rounded-full border border-neutral-200 bg-white px-3.5 py-1 text-xs font-bold tracking-wide text-neutral-700 uppercase dark:border-white/15 dark:bg-white/[0.06] dark:text-neutral-300"
+						>
+							Blog &amp; Panduan Sewa
+						</span>
+						<h2 class="mt-4 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
+							Artikel, tips acara &amp; rekomendasi unit terbaru.
+						</h2>
+					</div>
+					<a
+						href="/blog"
+						class="inline-flex shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-950 transition hover:border-neutral-950 dark:border-white/20 dark:bg-white/[0.06] dark:text-white dark:hover:border-white"
+					>
+						Lihat Semua Artikel →
+					</a>
+				</div>
+
+				<div class="mt-10 grid gap-6 md:grid-cols-3">
+					{#each data.latestBlogPosts as post (post.id)}
+						<article
+							class="group flex flex-col overflow-hidden rounded-[2rem] border border-neutral-200 bg-white transition hover:border-neutral-400 hover:shadow-md dark:border-white/15 dark:bg-[#0d0d10] dark:hover:border-white/35"
+						>
+							<a
+								href={`/blog/${post.slug}`}
+								class="block aspect-[16/10] overflow-hidden bg-surface dark:bg-black"
+							>
+								{#if post.coverImageUrl}
+									<img
+										src={post.coverImageUrl}
+										alt={post.coverImageAlt || post.title}
+										loading="lazy"
+										class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+									/>
+								{:else}
+									<div
+										class="flex h-full w-full items-center justify-center bg-gradient-to-br from-neutral-100 to-neutral-200 p-6 text-center dark:from-neutral-900 dark:to-neutral-800"
+									>
+										<span class="text-xs font-bold tracking-wide text-neutral-500 uppercase">
+											{post.category}
+										</span>
+									</div>
+								{/if}
+							</a>
+							<div class="flex flex-1 flex-col justify-between p-6">
+								<div>
+									<div class="flex items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+										<span
+											class="rounded-full border border-neutral-200 bg-surface px-2.5 py-0.5 font-semibold text-neutral-700 dark:border-white/15 dark:bg-white/[0.06] dark:text-neutral-300"
+										>
+											{post.category}
+										</span>
+										<span>{post.readingTimeMinutes} mnt baca</span>
+									</div>
+									<h3 class="mt-3 line-clamp-2 text-lg font-bold tracking-tight text-neutral-950 dark:text-white">
+										<a href={`/blog/${post.slug}`} class="transition hover:opacity-80">
+											{post.title}
+										</a>
+									</h3>
+									<p class="mt-2 line-clamp-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+										{post.excerpt}
+									</p>
+								</div>
+								<div class="mt-5 flex items-center justify-between border-t border-neutral-200/80 pt-4 text-xs text-neutral-500 dark:border-white/10 dark:text-neutral-400">
+									<span>{formatBlogDate(post.publishedAt ?? post.createdAt)}</span>
+									<a href={`/blog/${post.slug}`} class="font-bold text-neutral-950 dark:text-white">
+										Baca →
+									</a>
+								</div>
+							</div>
+						</article>
+					{/each}
+				</div>
+			</div>
+		</section>
+	{/if}
 
 	<!-- CTA Penutup -->
 	<section class="bg-surface pb-20 sm:pb-24 dark:bg-black">

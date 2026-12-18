@@ -118,6 +118,11 @@
 						</a>
 					</li>
 					<li>
+						<a href="/blog" class="transition hover:text-neutral-950 dark:hover:text-white">
+							Blog &amp; Panduan
+						</a>
+					</li>
+					<li>
 						<a href="/services" class="transition hover:text-neutral-950 dark:hover:text-white">
 							Paket Layanan
 						</a>

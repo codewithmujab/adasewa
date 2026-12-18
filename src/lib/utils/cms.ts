@@ -62,24 +62,14 @@ export const DEFAULT_POINT_RULES: ResolvedPointRules = {
 
 export const DEFAULT_DELIVERY_REGIONS: CmsDeliveryRegion[] = [
 	{
-		value: 'DKI Jakarta',
-		label: 'DKI Jakarta',
-		areas: 'Jakarta Pusat, Selatan, Barat, Timur & Utara'
+		value: 'Bogor',
+		label: 'Bogor',
+		areas: 'Kota Bogor, Kabupaten Bogor & sekitar'
 	},
 	{
-		value: 'Jawa Barat',
-		label: 'Jawa Barat',
-		areas: 'Bogor, Depok, Bekasi, Bandung, Cikarang & sekitar'
-	},
-	{
-		value: 'Jawa Tengah',
-		label: 'Jawa Tengah',
-		areas: 'Semarang, Solo, Magelang, Purwokerto & sekitar'
-	},
-	{
-		value: 'D.I. Yogyakarta',
-		label: 'D.I. Yogyakarta',
-		areas: 'Kota Yogyakarta, Sleman, Bantul & sekitar'
+		value: 'Depok',
+		label: 'Depok',
+		areas: 'Kota Depok, Margonda, Beji, Sawangan & sekitar'
 	}
 ];
 

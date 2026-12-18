@@ -296,6 +296,42 @@ export const portfolios = pgTable(
 	]
 );
 
+export const blogPosts = pgTable(
+	'blog_posts',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		title: varchar('title', { length: 200 }).notNull(),
+		slug: varchar('slug', { length: 220 }).notNull().unique(),
+		excerpt: varchar('excerpt', { length: 420 }).notNull(),
+		content: text('content').notNull(),
+		category: varchar('category', { length: 100 }).notNull().default('Tips & Panduan'),
+		tags: jsonb('tags').$type<string[]>().notNull().default([]),
+		authorName: varchar('author_name', { length: 120 }).notNull().default('Tim ADASEWA'),
+		authorId: text('author_id').references(() => user.id, { onDelete: 'set null' }),
+		coverImageKey: text('cover_image_key'),
+		coverImageUrl: text('cover_image_url'),
+		coverImageAlt: varchar('cover_image_alt', { length: 220 }),
+		metaTitle: varchar('meta_title', { length: 160 }),
+		metaDescription: varchar('meta_description', { length: 320 }),
+		focusKeyword: varchar('focus_keyword', { length: 120 }),
+		readingTimeMinutes: integer('reading_time_minutes').notNull().default(1),
+		viewCount: integer('view_count').notNull().default(0),
+		isFeatured: boolean('is_featured').notNull().default(false),
+		isPublished: boolean('is_published').notNull().default(false),
+		publishedAt: timestamp('published_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true })
+			.notNull()
+			.defaultNow()
+			.$onUpdate(() => new Date())
+	},
+	(table) => [
+		index('blog_posts_published_at_idx').on(table.isPublished, table.publishedAt),
+		index('blog_posts_category_idx').on(table.category),
+		index('blog_posts_featured_idx').on(table.isFeatured)
+	]
+);
+
 export const companySettings = pgTable('company_settings', {
 	id: varchar('id', { length: 32 }).primaryKey().default('default'),
 	companyName: varchar('company_name', { length: 160 }).notNull(),
@@ -761,6 +797,13 @@ export const branchIncomeTargetsRelations = relations(branchIncomeTargets, ({ on
 	})
 }));
 
+export const blogPostsRelations = relations(blogPosts, ({ one }) => ({
+	author: one(user, {
+		fields: [blogPosts.authorId],
+		references: [user.id]
+	})
+}));
+
 // ============================================================================
 // Tipe Inferred
 // ============================================================================
@@ -770,6 +813,9 @@ export type NewService = typeof services.$inferInsert;
 
 export type Portfolio = typeof portfolios.$inferSelect;
 export type NewPortfolio = typeof portfolios.$inferInsert;
+
+export type BlogPost = typeof blogPosts.$inferSelect;
+export type NewBlogPost = typeof blogPosts.$inferInsert;
 
 export type CompanySettings = typeof companySettings.$inferSelect;
 export type NewCompanySettings = typeof companySettings.$inferInsert;

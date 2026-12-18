@@ -52,6 +52,7 @@
 				{ href: '/portal-asw/payment', label: 'Pembayaran & QRIS', exact: false },
 				...base.slice(2),
 				{ href: '/portal-asw/points', label: 'Rekening Poin', exact: false },
+				{ href: '/portal-asw/blog', label: 'Blog & Artikel SEO', exact: false },
 				{ href: '/portal-asw/services', label: 'Paket Layanan', exact: false },
 				{ href: '/portal-asw/portfolios', label: 'Dokumentasi Acara', exact: false },
 				{ href: '/portal-asw/settings', label: 'Pengaturan Perusahaan', exact: false }

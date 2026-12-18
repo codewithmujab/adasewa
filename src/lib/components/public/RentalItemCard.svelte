@@ -20,6 +20,12 @@
 	let hasVariants = $derived(item.variants.length > 0);
 
 	let branchPricing = $derived(resolveItemBranchPricing(item, rentalCart.branchId));
+	let imgFailed = $state(false);
+
+	$effect(() => {
+		void branchPricing.imageUrl;
+		imgFailed = false;
+	});
 
 	function handleQuickAdd(): void {
 		if (!branchPricing.isAvailable || branchPricing.stockQty <= 0) return;
@@ -49,11 +55,12 @@
 			href={`/katalog/${item.slug}`}
 			class="relative block aspect-16/10 w-full overflow-hidden rounded-[1.5rem] bg-surface dark:bg-[#16161b]"
 		>
-			{#if branchPricing.imageUrl}
+			{#if branchPricing.imageUrl && !imgFailed}
 				<img
 					src={branchPricing.imageUrl}
 					alt={item.name}
 					loading="lazy"
+					onerror={() => (imgFailed = true)}
 					class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
 				/>
 			{:else}
@@ -135,32 +142,32 @@
 		</div>
 
 		<div
-			class="mt-5 flex items-center justify-between gap-2 border-t border-neutral-200/80 pt-4 dark:border-white/10"
+			class="mt-5 space-y-3 border-t border-neutral-200/80 pt-4 dark:border-white/10"
 		>
-			<div>
+			<div class="flex items-baseline justify-between gap-2">
 				<p class="text-base font-bold text-neutral-950 dark:text-white">
 					{formatRupiah(branchPricing.pricePerDay)}
 				</p>
 				<p class="text-xs text-neutral-500 dark:text-neutral-400">per {item.unitLabel}</p>
 			</div>
 
-			<div class="flex items-center gap-1.5">
+			<div class="flex items-center gap-2">
 				<a
 					href={`/katalog/${item.slug}`}
-					class="rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
+					class="inline-flex shrink-0 items-center justify-center rounded-full border border-neutral-300 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-neutral-700 transition hover:border-neutral-950 hover:text-neutral-950 dark:border-white/20 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
 				>
 					Detail
 				</a>
 				{#if !branchPricing.isAvailable || branchPricing.stockQty <= 0}
 					<span
-						class="rounded-full bg-neutral-100 px-3.5 py-1.5 text-xs font-medium text-neutral-400 dark:bg-white/10 dark:text-neutral-500"
+						class="inline-flex min-w-0 flex-1 items-center justify-center rounded-full bg-neutral-100 px-3 py-2 text-xs font-semibold whitespace-nowrap text-neutral-400 dark:bg-white/10 dark:text-neutral-500"
 					>
 						Kosong
 					</span>
 				{:else if hasVariants}
 					<a
 						href={`/katalog/${item.slug}`}
-						class="rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+						class="inline-flex min-w-0 flex-1 items-center justify-center rounded-full bg-neutral-950 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 					>
 						Pilih Varian
 					</a>
@@ -168,7 +175,7 @@
 					<button
 						type="button"
 						onclick={handleQuickAdd}
-						class="rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+						class="inline-flex min-w-0 flex-1 items-center justify-center rounded-full bg-neutral-950 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 					>
 						+ Keranjang
 					</button>

@@ -28,6 +28,7 @@
 		{ href: '/katalog', label: 'Katalog Barang' },
 		{ href: '/#cara-sewa', label: 'Cara Sewa' },
 		{ href: '/#area-layanan', label: 'Cabang' },
+		{ href: '/blog', label: 'Blog' },
 		{ href: '/about', label: 'Tentang' }
 	] as const;
 
