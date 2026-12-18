@@ -1,4 +1,10 @@
-import type { Branch, CompanySettings, RentalCategory, RentalItem } from '#lib/server/db/schema';
+import type {
+	Branch,
+	CompanySettings,
+	PortfolioMediaItem,
+	RentalCategory,
+	RentalItem
+} from '#lib/server/db/schema';
 
 export const DEFAULT_BOOKING_FORM_URL =
 	'https://docs.google.com/forms/d/e/1FAIpQLSc7oXCUZVUNH3gUMrlcaI2MhvNbJiPGnSFFPGNWTLK6wdETRg/viewform';
@@ -9,6 +15,15 @@ export interface BranchStockSnapshot {
 	pricePerDay: number;
 	stockQty: number;
 	isAvailable: boolean;
+	imageKey?: string | null;
+	imageUrl?: string | null;
+	gallery?: PortfolioMediaItem[];
+}
+
+export interface ResolvedBranchItemPricing extends BranchStockSnapshot {
+	imageUrl: string | null;
+	gallery: PortfolioMediaItem[];
+	hasBranchImage: boolean;
 }
 
 export interface RentalItemWithCategory extends RentalItem {
@@ -19,14 +34,32 @@ export interface RentalItemWithCategory extends RentalItem {
 export function resolveItemBranchPricing(
 	item: RentalItemWithCategory,
 	branchId: string | null | undefined
-): BranchStockSnapshot {
-	if (branchId && item.branchStocks && item.branchStocks[branchId]) {
-		return item.branchStocks[branchId]!;
+): ResolvedBranchItemPricing {
+	const branchEntry = branchId && item.branchStocks ? item.branchStocks[branchId] : undefined;
+	if (branchEntry) {
+		const hasBranchImage = Boolean(branchEntry.imageUrl);
+		const branchGallery =
+			Array.isArray(branchEntry.gallery) && branchEntry.gallery.length > 0
+				? branchEntry.gallery
+				: item.gallery;
+		return {
+			pricePerDay: branchEntry.pricePerDay,
+			stockQty: branchEntry.stockQty,
+			isAvailable: branchEntry.isAvailable,
+			imageKey: branchEntry.imageKey ?? item.imageKey ?? null,
+			imageUrl: branchEntry.imageUrl || item.imageUrl || null,
+			gallery: branchGallery,
+			hasBranchImage
+		};
 	}
 	return {
 		pricePerDay: item.pricePerDay ?? 0,
 		stockQty: item.stockQty,
-		isAvailable: item.isPublished
+		isAvailable: item.isPublished,
+		imageKey: item.imageKey ?? null,
+		imageUrl: item.imageUrl ?? null,
+		gallery: item.gallery,
+		hasBranchImage: false
 	};
 }
 

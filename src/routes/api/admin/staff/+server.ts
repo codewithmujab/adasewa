@@ -99,6 +99,7 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			.set({
 				role: input.role,
 				branchId: input.role === 'branch_admin' ? (input.branchId ?? null) : null,
+				emailVerified: true,
 				updatedAt: new Date()
 			})
 			.where(eq(user.email, normalizedEmail))

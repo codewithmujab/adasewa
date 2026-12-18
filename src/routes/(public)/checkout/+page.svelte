@@ -38,11 +38,25 @@
 
 	// State Auth Inline (jika pemesan belum login saat masuk checkout)
 	let authMode = $state<'signup' | 'signin'>('signup');
+	let authSignupStep = $state<'form' | 'otp'>('form');
 	let authName = $state('');
 	let authEmail = $state('');
 	let authPassword = $state('');
+	let authOtpCode = $state('');
 	let authBusy = $state(false);
+	let authSigningOut = $state(false);
+	let authResendingOtp = $state(false);
+	let authResendCooldown = $state(0);
 	let authError = $state<string | null>(null);
+	let authInfo = $state<string | null>(null);
+
+	$effect(() => {
+		if (authResendCooldown <= 0) return;
+		const timer = setInterval(() => {
+			authResendCooldown = Math.max(0, authResendCooldown - 1);
+		}, 1000);
+		return () => clearInterval(timer);
+	});
 
 	// State Form Checkout
 	let customerName = $state('');
@@ -253,6 +267,66 @@
 		promoError = null;
 	}
 
+	function resetInlineOtpState(): void {
+		authSignupStep = 'form';
+		authOtpCode = '';
+		authError = null;
+		authInfo = null;
+	}
+
+	async function sendCheckoutRegistrationOtp(): Promise<boolean> {
+		authError = null;
+		authInfo = null;
+		const response = await fetch('/api/register-otp/send', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				name: authName.trim(),
+				email: authEmail.trim(),
+				password: authPassword
+			})
+		});
+		const result = (await response.json()) as ApiResponse<{
+			email: string;
+			expiresMinutes: number;
+			cooldownSeconds: number;
+		}>;
+		if (!response.ok || !result.success) {
+			authError = result.message || 'Gagal mengirim kode OTP ke email Anda.';
+			return false;
+		}
+		authSignupStep = 'otp';
+		authOtpCode = '';
+		authResendCooldown = result.data?.cooldownSeconds ?? 60;
+		authInfo =
+			result.message ||
+			`Kode OTP 6 digit telah dikirim ke ${authEmail.trim()}. Cek kotak masuk atau folder Spam.`;
+		return true;
+	}
+
+	async function handleCheckoutResendOtp(): Promise<void> {
+		if (authResendCooldown > 0 || authResendingOtp) return;
+		authResendingOtp = true;
+		try {
+			await sendCheckoutRegistrationOtp();
+		} catch {
+			authError = 'Gangguan jaringan saat mengirim ulang OTP.';
+		} finally {
+			authResendingOtp = false;
+		}
+	}
+
+	async function handleCheckoutSignOut(): Promise<void> {
+		if (authSigningOut) return;
+		authSigningOut = true;
+		try {
+			await authClient.signOut();
+			await invalidateAll();
+		} finally {
+			authSigningOut = false;
+		}
+	}
+
 	async function handleInlineAuth(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
 		authError = null;
@@ -260,16 +334,34 @@
 
 		try {
 			if (authMode === 'signup') {
-				const res = await authClient.signUp.email({
-					name: authName.trim(),
-					email: authEmail.trim(),
-					password: authPassword
+				if (authSignupStep === 'form') {
+					await sendCheckoutRegistrationOtp();
+					return;
+				}
+
+				const cleanOtp = authOtpCode.replace(/\D/g, '').slice(0, 6);
+				if (cleanOtp.length !== 6) {
+					authError = 'Masukkan 6 digit kode OTP yang dikirim ke email Anda.';
+					return;
+				}
+
+				const response = await fetch('/api/register-otp/verify', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						name: authName.trim(),
+						email: authEmail.trim(),
+						password: authPassword,
+						otp: cleanOtp
+					})
 				});
-				if (res.error) {
-					authError = res.error.message || 'Gagal mendaftar. Coba gunakan email lain.';
+				const result = (await response.json()) as ApiResponse<unknown>;
+				if (!response.ok || !result.success) {
+					authError = result.message || 'Kode OTP tidak valid. Periksa kembali email Anda.';
 					return;
 				}
 				customerName = authName.trim();
+				resetInlineOtpState();
 			} else {
 				const res = await authClient.signIn.email({
 					email: authEmail.trim(),
@@ -478,7 +570,7 @@
 									type="button"
 									onclick={() => {
 										authMode = 'signup';
-										authError = null;
+										resetInlineOtpState();
 									}}
 									class="rounded-full py-2.5 transition {authMode === 'signup'
 										? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
@@ -490,7 +582,7 @@
 									type="button"
 									onclick={() => {
 										authMode = 'signin';
-										authError = null;
+										resetInlineOtpState();
 									}}
 									class="rounded-full py-2.5 transition {authMode === 'signin'
 										? 'bg-neutral-950 text-white dark:bg-white dark:text-black'
@@ -509,75 +601,172 @@
 								</div>
 							{/if}
 
+							{#if authInfo && authMode === 'signup' && authSignupStep === 'otp'}
+								<div
+									class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200"
+								>
+									{authInfo}
+								</div>
+							{/if}
+
 							<form onsubmit={handleInlineAuth} class="mt-5 space-y-4">
-								{#if authMode === 'signup'}
+								{#if authMode === 'signup' && authSignupStep === 'otp'}
+									<div
+										class="rounded-2xl border border-neutral-200 bg-surface p-4 text-xs dark:border-white/15 dark:bg-black"
+									>
+										<div class="flex items-center justify-between gap-2">
+											<span class="text-neutral-500 dark:text-neutral-400"
+												>Verifikasi Email:</span
+											>
+											<button
+												type="button"
+												onclick={resetInlineOtpState}
+												class="font-bold text-neutral-900 underline dark:text-white"
+											>
+												Ubah Email
+											</button>
+										</div>
+										<p class="mt-1 font-mono text-sm font-bold text-neutral-950 dark:text-white">
+											{authEmail.trim()}
+										</p>
+									</div>
+
 									<div>
 										<label
-											for="co-auth-name"
+											for="co-auth-otp"
 											class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
 										>
-											Nama Lengkap *
+											Kode OTP 6 Digit *
 										</label>
 										<input
-											id="co-auth-name"
+											id="co-auth-otp"
 											type="text"
+											inputmode="numeric"
+											autocomplete="one-time-code"
 											required
-											minlength="2"
-											bind:value={authName}
-											placeholder="Nama lengkap sesuai identitas"
+											maxlength="6"
+											value={authOtpCode}
+											oninput={(e) => {
+												authOtpCode = e.currentTarget.value.replace(/\D/g, '').slice(0, 6);
+											}}
+											placeholder="000000"
+											class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3.5 text-center font-mono text-2xl font-bold tracking-[0.4em] text-neutral-950 placeholder:tracking-[0.2em] placeholder:text-neutral-300 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-700 dark:focus:border-white"
+										/>
+										<p class="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+											Masukkan 6 digit angka yang dikirim ke email Anda (berlaku 10 menit).
+										</p>
+									</div>
+
+									<button
+										type="submit"
+										disabled={authBusy || authOtpCode.length !== 6}
+										class="w-full rounded-full bg-neutral-950 px-6 py-4 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+									>
+										{authBusy ? 'Memverifikasi...' : 'Verifikasi OTP & Lanjut Isi Alamat →'}
+									</button>
+
+									<div class="text-center text-xs text-neutral-500 dark:text-neutral-400">
+										Belum menerima email?
+										<button
+											type="button"
+											disabled={authResendCooldown > 0 || authResendingOtp}
+											onclick={handleCheckoutResendOtp}
+											class="ml-1 font-bold text-neutral-950 underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50 dark:text-white"
+										>
+											{#if authResendingOtp}
+												Mengirim ulang...
+											{:else if authResendCooldown > 0}
+												Kirim ulang ({authResendCooldown} dtk)
+											{:else}
+												Kirim Ulang OTP
+											{/if}
+										</button>
+									</div>
+								{:else}
+									{#if authMode === 'signup'}
+										<div>
+											<label
+												for="co-auth-name"
+												class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+											>
+												Nama Lengkap *
+											</label>
+											<input
+												id="co-auth-name"
+												type="text"
+												required
+												minlength="2"
+												bind:value={authName}
+												placeholder="Nama lengkap sesuai identitas"
+												class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+											/>
+										</div>
+									{/if}
+
+									<div>
+										<label
+											for="co-auth-email"
+											class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+										>
+											Email *
+										</label>
+										<input
+											id="co-auth-email"
+											type="email"
+											required
+											bind:value={authEmail}
+											placeholder="email@anda.com"
+											class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
+										/>
+										{#if authMode === 'signup'}
+											<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+												Kode OTP 6 digit akan dikirim ke email ini untuk verifikasi.
+											</p>
+										{/if}
+									</div>
+
+									<div>
+										<div class="flex items-center justify-between gap-2">
+											<label
+												for="co-auth-pass"
+												class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+											>
+												Kata Sandi *
+											</label>
+											{#if authMode === 'signin'}
+												<a
+													href="/login?mode=forgot&redirectTo=%2Fcheckout"
+													class="text-xs font-semibold text-neutral-600 underline transition hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
+												>
+													Lupa kata sandi?
+												</a>
+											{/if}
+										</div>
+										<input
+											id="co-auth-pass"
+											type="password"
+											required
+											minlength="8"
+											bind:value={authPassword}
+											placeholder="Minimal 8 karakter"
 											class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
 										/>
 									</div>
+
+									<button
+										type="submit"
+										disabled={authBusy}
+										class="w-full rounded-full bg-neutral-950 px-6 py-4 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+									>
+										{#if authBusy}
+											{authMode === 'signup' ? 'Mengirim Kode OTP...' : 'Memproses...'}
+										{:else if authMode === 'signup'}
+											Kirim Kode OTP ke Email →
+										{:else}
+											Masuk &amp; Lanjut Isi Alamat →
+										{/if}
+									</button>
 								{/if}
-
-								<div>
-									<label
-										for="co-auth-email"
-										class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
-									>
-										Email *
-									</label>
-									<input
-										id="co-auth-email"
-										type="email"
-										required
-										bind:value={authEmail}
-										placeholder="email@anda.com"
-										class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
-									/>
-								</div>
-
-								<div>
-									<label
-										for="co-auth-pass"
-										class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
-									>
-										Kata Sandi *
-									</label>
-									<input
-										id="co-auth-pass"
-										type="password"
-										required
-										minlength="8"
-										bind:value={authPassword}
-										placeholder="Minimal 8 karakter"
-										class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white"
-									/>
-								</div>
-
-								<button
-									type="submit"
-									disabled={authBusy}
-									class="w-full rounded-full bg-neutral-950 px-6 py-4 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
-								>
-									{#if authBusy}
-										Memproses...
-									{:else if authMode === 'signup'}
-										Daftar &amp; Lanjut Isi Alamat →
-									{:else}
-										Masuk &amp; Lanjut Isi Alamat →
-									{/if}
-								</button>
 							</form>
 						</div>
 					{:else}
@@ -593,12 +782,22 @@
 									({data.currentUser.email})</span
 								>
 							</div>
-							<a
-								href="/akun"
-								class="text-xs font-bold text-emerald-700 underline dark:text-emerald-300"
-							>
-								Dashboard Pemesan
-							</a>
+							<div class="flex items-center gap-3">
+								<a
+									href="/akun"
+									class="text-xs font-bold text-emerald-700 underline dark:text-emerald-300"
+								>
+									Dashboard Pemesan
+								</a>
+								<button
+									type="button"
+									disabled={authSigningOut}
+									onclick={handleCheckoutSignOut}
+									class="rounded-full border border-neutral-300 px-3 py-1 text-xs font-bold text-neutral-600 transition hover:border-red-500 hover:text-red-600 disabled:opacity-50 dark:border-white/20 dark:text-neutral-300 dark:hover:border-red-400 dark:hover:text-red-300"
+								>
+									{authSigningOut ? 'Keluar...' : 'Keluar'}
+								</button>
+							</div>
 						</div>
 
 						<form onsubmit={handleCreateOrder} class="space-y-6">

@@ -7,7 +7,8 @@ import {
 	rentalOrders,
 	type Branch,
 	type BranchIncomeTarget,
-	type BranchItemStock
+	type BranchItemStock,
+	type PortfolioMediaItem
 } from '#lib/server/db/schema';
 import {
 	calculateBranchTargetProgress,
@@ -38,12 +39,40 @@ export async function getBranchStocksForBranch(
 }
 
 export async function getAllBranchStocksByItem(
-	db: Database
-): Promise<Map<string, Record<string, { pricePerDay: number; stockQty: number; isAvailable: boolean }>>> {
-	const rows = await db.select().from(branchItemStocks);
+	db: Database,
+	scopedBranchId?: string | null
+): Promise<
+	Map<
+		string,
+		Record<
+			string,
+			{
+				pricePerDay: number;
+				stockQty: number;
+				isAvailable: boolean;
+				imageKey: string | null;
+				imageUrl: string | null;
+				gallery: PortfolioMediaItem[];
+			}
+		>
+	>
+> {
+	const rows = scopedBranchId
+		? await db.select().from(branchItemStocks).where(eq(branchItemStocks.branchId, scopedBranchId))
+		: await db.select().from(branchItemStocks);
 	const map = new Map<
 		string,
-		Record<string, { pricePerDay: number; stockQty: number; isAvailable: boolean }>
+		Record<
+			string,
+			{
+				pricePerDay: number;
+				stockQty: number;
+				isAvailable: boolean;
+				imageKey: string | null;
+				imageUrl: string | null;
+				gallery: PortfolioMediaItem[];
+			}
+		>
 	>();
 
 	for (const row of rows) {
@@ -55,7 +84,10 @@ export async function getAllBranchStocksByItem(
 		entry[row.branchId] = {
 			pricePerDay: row.pricePerDay,
 			stockQty: row.stockQty,
-			isAvailable: row.isAvailable
+			isAvailable: row.isAvailable,
+			imageKey: row.imageKey ?? null,
+			imageUrl: row.imageUrl ?? null,
+			gallery: Array.isArray(row.gallery) ? row.gallery : []
 		};
 	}
 

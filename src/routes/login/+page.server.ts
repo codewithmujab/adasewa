@@ -14,10 +14,13 @@ export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {
 	const settings = await getCompanySettings(locals.db);
 	const rawMode = url.searchParams.get('mode');
 
+	const initialMode: 'signin' | 'signup' | 'forgot' =
+		rawMode === 'daftar' ? 'signup' : rawMode === 'forgot' ? 'forgot' : 'signin';
+
 	return {
 		companyName: settings.companyName,
 		logoUrl: settings.logoUrl || '/logo-adasewa.jpg',
-		initialMode: rawMode === 'daftar' ? ('signup' as const) : ('signin' as const),
+		initialMode,
 		redirectTo: sanitizeRedirectTo(url.searchParams.get('redirectTo'))
 	};
 };

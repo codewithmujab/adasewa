@@ -1,9 +1,15 @@
 <script lang="ts">
 	import CatalogItemForm from '#lib/components/admin/CatalogItemForm.svelte';
+	import ImageUploader from '#lib/components/admin/ImageUploader.svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import { ALLOWED_CATEGORY_ACCENTS } from '#lib/schemas/catalog';
-	import type { BranchItemStock, RentalCategory, RentalItem } from '#lib/server/db/schema';
+	import type {
+		BranchItemStock,
+		PortfolioMediaItem,
+		RentalCategory,
+		RentalItem
+	} from '#lib/server/db/schema';
 	import type { ApiResponse } from '#lib/types/api';
 	import { formatRupiah, type BranchStockSnapshot } from '#lib/utils/catalog';
 	import type { PageData } from './$types';
@@ -54,11 +60,15 @@
 	let savingCategory = $state(false);
 	let categoryError = $state<string | null>(null);
 
-	// Modal Edit Harga & Stok Cabang
+	// Modal Edit Foto, Harga & Stok Khusus Cabang
 	let stockModalItem = $state<RentalItem | null>(null);
 	let editBranchPrice = $state(0);
 	let editBranchStockQty = $state(1);
 	let editBranchAvailable = $state(true);
+	let editBranchImageKey = $state<string | null>(null);
+	let editBranchImageUrl = $state<string | null>(null);
+	let editBranchGallery = $state<PortfolioMediaItem[]>([]);
+	let uploadingBranchGallery = $state(false);
 	let savingBranchStock = $state(false);
 
 	let toastMessage = $state<string | null>(null);
@@ -87,7 +97,10 @@
 		return {
 			pricePerDay: item.pricePerDay ?? 0,
 			stockQty: item.stockQty,
-			isAvailable: item.isPublished
+			isAvailable: item.isPublished,
+			imageKey: null,
+			imageUrl: null,
+			gallery: []
 		};
 	}
 
@@ -97,6 +110,46 @@
 		editBranchPrice = current.pricePerDay;
 		editBranchStockQty = current.stockQty;
 		editBranchAvailable = current.isAvailable;
+		editBranchImageKey = current.imageKey ?? null;
+		editBranchImageUrl = current.imageUrl ?? null;
+		editBranchGallery = Array.isArray(current.gallery) ? current.gallery.map((g) => ({ ...g })) : [];
+	}
+
+	async function handleBranchGalleryUpload(event: Event): Promise<void> {
+		const inputEl = event.currentTarget as HTMLInputElement;
+		const files = inputEl.files;
+		if (!files || files.length === 0 || !stockModalItem) return;
+
+		uploadingBranchGallery = true;
+		try {
+			const nextGallery = [...editBranchGallery];
+			for (const file of Array.from(files)) {
+				if (nextGallery.length >= 12) break;
+				const formData = new FormData();
+				formData.append('file', file);
+				formData.append('folder', 'catalog');
+				const res = await fetch('/api/media/upload', {
+					method: 'POST',
+					body: formData
+				});
+				const payload = (await res.json()) as ApiResponse<{ key: string; url: string }>;
+				if (!res.ok || !payload.success || !payload.data) {
+					showToast(payload.message || 'Gagal mengunggah foto galeri cabang.', 'error');
+					continue;
+				}
+				nextGallery.push({
+					imageKey: payload.data.key,
+					imageUrl: payload.data.url,
+					alt: `${stockModalItem.name} (${activeBranch?.name ?? 'Cabang'})`
+				});
+			}
+			editBranchGallery = nextGallery;
+		} catch {
+			showToast('Gangguan jaringan saat mengunggah foto galeri cabang.', 'error');
+		} finally {
+			uploadingBranchGallery = false;
+			inputEl.value = '';
+		}
 	}
 
 	async function handleSaveBranchStock(event: SubmitEvent): Promise<void> {
@@ -111,12 +164,15 @@
 					branchId: activeBranch.id,
 					pricePerDay: Math.max(0, Math.trunc(Number(editBranchPrice) || 0)),
 					stockQty: Math.max(0, Math.trunc(Number(editBranchStockQty) || 0)),
-					isAvailable: editBranchAvailable
+					isAvailable: editBranchAvailable,
+					imageKey: editBranchImageKey,
+					imageUrl: editBranchImageUrl,
+					gallery: editBranchGallery
 				})
 			});
 			const result = (await response.json()) as ApiResponse<BranchItemStock>;
 			if (!response.ok || !result.success || !result.data) {
-				showToast(result.message || 'Gagal memperbarui harga & stok cabang.', 'error');
+				showToast(result.message || 'Gagal memperbarui foto, harga & stok cabang.', 'error');
 				return;
 			}
 			const updated = result.data;
@@ -128,14 +184,19 @@
 					[activeBranch.id]: {
 						pricePerDay: updated.pricePerDay,
 						stockQty: updated.stockQty,
-						isAvailable: updated.isAvailable
+						isAvailable: updated.isAvailable,
+						imageKey: updated.imageKey ?? null,
+						imageUrl: updated.imageUrl ?? null,
+						gallery: Array.isArray(updated.gallery) ? updated.gallery : []
 					}
 				}
 			};
-			showToast(result.message || `Harga & stok ${activeBranch.name} berhasil disimpan.`);
+			showToast(
+				result.message || `Foto, harga & stok khusus ${activeBranch.name} berhasil disimpan.`
+			);
 			stockModalItem = null;
 		} catch {
-			showToast('Gangguan jaringan saat menyimpan harga cabang.', 'error');
+			showToast('Gangguan jaringan saat menyimpan data cabang.', 'error');
 		} finally {
 			savingBranchStock = false;
 		}
@@ -343,10 +404,10 @@
 			</h1>
 			<p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
 				{#if data.isSuperAdmin}
-					Atur katalog master, kategori, serta harga &amp; ketersediaan stok berbeda untuk setiap
+					Atur katalog master, kategori, serta foto unit, harga &amp; stok terpisah untuk setiap
 					cabang aktif.
 				{:else}
-					Sesuaikan harga sewa harian, jumlah stok, dan ketersediaan barang khusus
+					Sesuaikan foto unit, harga sewa harian, jumlah stok, dan ketersediaan barang khusus
 					{data.assignedBranch?.name ?? 'cabang Anda'}.
 				{/if}
 			</p>
@@ -382,11 +443,11 @@
 		>
 			<div>
 				<p class="text-xs font-bold tracking-wider text-emerald-800 uppercase dark:text-emerald-300">
-					📍 Menampilkan Harga &amp; Stok: {activeBranch?.name ?? '-'}
+					📍 Menampilkan Foto, Harga &amp; Stok: {activeBranch?.name ?? '-'}
 				</p>
 				<p class="mt-0.5 text-xs text-neutral-600 dark:text-neutral-300">
-					Klik tombol <strong class="text-neutral-950 dark:text-white">Harga &amp; Stok</strong> pada tiap barang untuk
-					mengubah tarif khusus cabang ini.
+					Klik tombol <strong class="text-neutral-950 dark:text-white">Atur Cabang</strong> pada tiap barang untuk
+					mengubah foto unit, tarif, dan stok khusus cabang ini tanpa mengubah cabang lain.
 				</p>
 			</div>
 
@@ -486,12 +547,14 @@
 					<tbody class="divide-y divide-neutral-200/80 dark:divide-white/10">
 						{#each filteredItems as item (item.id)}
 							{@const bStock = getBranchStock(item)}
+							{@const displayImageUrl = bStock.imageUrl || item.imageUrl}
+							{@const hasCustomBranchPhoto = Boolean(bStock.imageUrl)}
 							<tr class="transition hover:bg-surface/80 dark:hover:bg-white/[0.03]">
 								<td class="px-5 py-3.5">
 									<div class="flex items-center gap-3">
-										{#if item.imageUrl}
+										{#if displayImageUrl}
 											<img
-												src={item.imageUrl}
+												src={displayImageUrl}
 												alt={item.name}
 												class="h-10 w-12 shrink-0 rounded-xl border border-neutral-200/80 object-cover dark:border-white/10"
 											/>
@@ -503,10 +566,17 @@
 											</div>
 										{/if}
 										<div class="min-w-0">
-											<div class="flex items-center gap-2">
+											<div class="flex flex-wrap items-center gap-1.5">
 												<p class="truncate font-bold text-neutral-950 dark:text-white">
 													{item.name}
 												</p>
+												{#if hasCustomBranchPhoto}
+													<span
+														class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300"
+													>
+														Foto {activeBranch?.code ?? 'Cabang'}
+													</span>
+												{/if}
 												{#if item.isFeatured}
 													<span
 														class="rounded-full bg-neutral-950 px-2 py-0.5 text-xs font-semibold text-white dark:bg-white dark:text-black"
@@ -576,7 +646,7 @@
 											onclick={() => openBranchStockModal(item)}
 											class="rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 										>
-											Harga &amp; Stok
+											Atur Cabang
 										</button>
 										{#if data.isSuperAdmin}
 											<button
@@ -615,13 +685,22 @@
 
 <Modal
 	open={modalOpen}
-	title={editingItem ? 'Edit Barang Katalog' : 'Tambah Barang Katalog'}
-	subtitle="Perubahan harga, foto, spesifikasi & kelengkapan langsung tampil di website publik."
+	title={editingItem ? 'Edit Barang Master (Semua Cabang)' : 'Tambah Barang Master'}
+	subtitle="Data Master dipakai sebagai bawaan semua cabang. Untuk foto/harga/stok khusus 1 cabang, gunakan tombol Atur Cabang."
 	onClose={() => {
 		modalOpen = false;
 		editingItem = null;
 	}}
 >
+	{#if editingItem}
+		<div
+			class="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200"
+		>
+			<strong>Catatan Master:</strong> Foto, deskripsi &amp; spesifikasi di sini adalah data bawaan untuk
+			<strong>semua cabang</strong>. Jika ingin upload foto khusus Cabang Bogor saja atau Depok saja, tutup
+			modal ini lalu klik tombol <strong>Atur Cabang</strong>.
+		</div>
+	{/if}
 	<CatalogItemForm
 		item={editingItem}
 		{categories}
@@ -837,54 +916,60 @@
 
 <Modal
 	open={Boolean(stockModalItem)}
-	title={stockModalItem ? `Atur Harga & Stok — ${activeBranch?.name ?? ''}` : 'Atur Harga & Stok Cabang'}
-	subtitle={stockModalItem ? `Barang: ${stockModalItem.name} (per ${stockModalItem.unitLabel})` : undefined}
-	maxWidthClass="max-w-md"
+	title={stockModalItem
+		? `Atur Foto, Harga & Stok — ${activeBranch?.name ?? ''}`
+		: 'Atur Foto, Harga & Stok Cabang'}
+	subtitle={stockModalItem
+		? `Khusus ${activeBranch?.name ?? 'cabang ini'} (tidak mengubah cabang lain) · Barang: ${stockModalItem.name}`
+		: undefined}
+	maxWidthClass="max-w-xl"
 	onClose={() => (stockModalItem = null)}
 >
 	{#if stockModalItem && activeBranch}
 		<form onsubmit={handleSaveBranchStock} class="space-y-4">
-			<div>
-				<label
-					for="bs-price"
-					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
-				>
-					Tarif Sewa per {stockModalItem.unitLabel} di {activeBranch.name} (Rp) *
-				</label>
-				<input
-					id="bs-price"
-					type="number"
-					min="0"
-					step="5000"
-					required
-					bind:value={editBranchPrice}
-					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
-				/>
-				<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-					Preview:
-					<strong class="text-emerald-700 dark:text-emerald-300"
-						>{formatRupiah(Number(editBranchPrice) || 0)}</strong
-					> /
-					{stockModalItem.unitLabel}
-				</p>
-			</div>
+			<div class="grid gap-4 sm:grid-cols-2">
+				<div>
+					<label
+						for="bs-price"
+						class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+					>
+						Tarif Sewa per {stockModalItem.unitLabel} ({activeBranch.code}) *
+					</label>
+					<input
+						id="bs-price"
+						type="number"
+						min="0"
+						step="5000"
+						required
+						bind:value={editBranchPrice}
+						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+					/>
+					<p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+						Preview:
+						<strong class="text-emerald-700 dark:text-emerald-300"
+							>{formatRupiah(Number(editBranchPrice) || 0)}</strong
+						> /
+						{stockModalItem.unitLabel}
+					</p>
+				</div>
 
-			<div>
-				<label
-					for="bs-stock"
-					class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
-				>
-					Jumlah Stok Tersedia di {activeBranch.name} *
-				</label>
-				<input
-					id="bs-stock"
-					type="number"
-					min="0"
-					max="10000"
-					required
-					bind:value={editBranchStockQty}
-					class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
-				/>
+				<div>
+					<label
+						for="bs-stock"
+						class="block text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+					>
+						Stok Tersedia di {activeBranch.name} *
+					</label>
+					<input
+						id="bs-stock"
+						type="number"
+						min="0"
+						max="10000"
+						required
+						bind:value={editBranchStockQty}
+						class="mt-1.5 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-white/20 dark:bg-black dark:text-white dark:focus:border-white"
+					/>
+				</div>
 			</div>
 
 			<label
@@ -898,6 +983,84 @@
 				<span>Barang tersedia untuk disewa di {activeBranch.name}</span>
 			</label>
 
+			<!-- Foto Utama Khusus Cabang -->
+			<div
+				class="space-y-2 rounded-2xl border border-neutral-200/80 bg-surface p-4 dark:border-white/10 dark:bg-black"
+			>
+				<ImageUploader
+					folder="catalog"
+					label={`Foto Utama Khusus ${activeBranch.name}`}
+					hint="Opsional: jika diunggah, hanya tampil di cabang ini. Kosongkan untuk memakai foto Master."
+					imageKey={editBranchImageKey}
+					imageUrl={editBranchImageUrl}
+					onChange={(val) => {
+						editBranchImageKey = val.imageKey;
+						editBranchImageUrl = val.imageUrl;
+					}}
+				/>
+				{#if !editBranchImageUrl && stockModalItem.imageUrl}
+					<p class="text-[11px] text-neutral-500 dark:text-neutral-400">
+						Saat ini cabang ini memakai foto bawaan Master. Unggah foto baru di atas untuk
+						menggantinya khusus di {activeBranch.name}.
+					</p>
+				{/if}
+			</div>
+
+			<!-- Galeri Foto Tambahan Khusus Cabang -->
+			<div
+				class="space-y-2.5 rounded-2xl border border-neutral-200/80 bg-surface p-4 dark:border-white/10 dark:bg-black"
+			>
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<div>
+						<p class="text-xs font-bold text-neutral-800 dark:text-neutral-200">
+							Galeri Foto Tambahan Khusus {activeBranch.name} ({editBranchGallery.length}/12)
+						</p>
+						<p class="text-[11px] text-neutral-500 dark:text-neutral-400">
+							Opsional: tampil sebagai galeri khusus unit di {activeBranch.name}.
+						</p>
+					</div>
+					<label
+						class="inline-flex cursor-pointer items-center rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-800 transition hover:border-neutral-950 dark:border-white/20 dark:bg-[#0c0c0f] dark:text-white dark:hover:border-white"
+					>
+						<span>{uploadingBranchGallery ? 'Mengunggah...' : '+ Tambah Foto'}</span>
+						<input
+							type="file"
+							accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+							multiple
+							disabled={uploadingBranchGallery || editBranchGallery.length >= 12}
+							onchange={handleBranchGalleryUpload}
+							class="sr-only"
+						/>
+					</label>
+				</div>
+
+				{#if editBranchGallery.length > 0}
+					<div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+						{#each editBranchGallery as media, idx (media.imageKey)}
+							<div
+								class="group relative overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-white/15 dark:bg-[#0c0c0f]"
+							>
+								<img
+									src={media.imageUrl}
+									alt={media.alt}
+									class="aspect-16/10 w-full object-cover"
+								/>
+								<button
+									type="button"
+									onclick={() => {
+										editBranchGallery = editBranchGallery.filter((_, i) => i !== idx);
+									}}
+									aria-label="Hapus foto galeri"
+									class="absolute top-1 right-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-red-600"
+								>
+									✕
+								</button>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			</div>
+
 			<div class="flex justify-end gap-2 border-t border-neutral-200/80 pt-4 dark:border-white/10">
 				<button
 					type="button"
@@ -908,10 +1071,10 @@
 				</button>
 				<button
 					type="submit"
-					disabled={savingBranchStock}
+					disabled={savingBranchStock || uploadingBranchGallery}
 					class="rounded-full bg-neutral-950 px-5 py-2 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
 				>
-					{savingBranchStock ? 'Menyimpan...' : 'Simpan Harga Cabang'}
+					{savingBranchStock ? 'Menyimpan...' : `Simpan Khusus ${activeBranch.code}`}
 				</button>
 			</div>
 		</form>

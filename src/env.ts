@@ -26,5 +26,14 @@ export const variables = defineEnvVars({
 	R2_PUBLIC_URL: {
 		description: 'Custom domain publik Cloudflare R2 (opsional; default memakai /api/media/...)',
 		schema: optionalString
+	},
+	RESEND_API_KEY: {
+		description: 'API key Resend untuk pengiriman email OTP verifikasi pendaftaran akun',
+		schema: optionalString
+	},
+	EMAIL_FROM: {
+		description:
+			'Alamat pengirim email Resend yang sudah terverifikasi (contoh: ADASEWA <noreply@adasewa.id>)',
+		schema: optionalString
 	}
 });

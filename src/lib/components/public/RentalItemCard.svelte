@@ -28,7 +28,7 @@
 			slug: item.slug,
 			name: item.name,
 			categoryName: item.category.name,
-			imageUrl: item.imageUrl,
+			imageUrl: branchPricing.imageUrl,
 			variant: null,
 			pricePerDay: branchPricing.pricePerDay,
 			unitLabel: item.unitLabel,
@@ -49,9 +49,9 @@
 			href={`/katalog/${item.slug}`}
 			class="relative block aspect-16/10 w-full overflow-hidden rounded-[1.5rem] bg-surface dark:bg-[#16161b]"
 		>
-			{#if item.imageUrl}
+			{#if branchPricing.imageUrl}
 				<img
-					src={item.imageUrl}
+					src={branchPricing.imageUrl}
 					alt={item.name}
 					loading="lazy"
 					class="h-full w-full object-cover transition duration-500 group-hover:scale-105"

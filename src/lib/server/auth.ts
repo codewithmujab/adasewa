@@ -10,6 +10,11 @@ export interface AuthEnv {
 	BETTER_AUTH_URL: string;
 	REQUEST_ORIGIN?: string;
 	TRUSTED_ORIGINS?: string[];
+	/**
+	 * Pendaftaran publik langsung via `/api/auth/sign-up/email` dinonaktifkan secara default
+	 * agar seluruh pendaftaran akun baru wajib melewati verifikasi OTP email (`/api/register-otp/*`).
+	 */
+	ALLOW_SIGNUP?: boolean;
 }
 
 /**
@@ -52,7 +57,7 @@ export function createAuth(db: Database, env: AuthEnv) {
 			minPasswordLength: 8,
 			maxPasswordLength: 128,
 			autoSignIn: true,
-			disableSignUp: false
+			disableSignUp: !env.ALLOW_SIGNUP
 		},
 		user: {
 			additionalFields: {

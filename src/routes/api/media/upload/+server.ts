@@ -1,4 +1,4 @@
-import { apiError, apiSuccess, formatZodErrors, requireSuperAdmin } from '#lib/server/api/response';
+import { apiError, apiSuccess, formatZodErrors, requireAdmin } from '#lib/server/api/response';
 import {
 	ALLOWED_IMAGE_MIME_TYPES,
 	MAX_MEDIA_SIZE_BYTES,
@@ -13,13 +13,15 @@ import {
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
-	const unauthorized = requireSuperAdmin(
+	const unauthorized = requireAdmin(
 		locals,
-		'Akses ditolak. Hanya Owner / Super Admin yang dapat mengunggah media.'
+		'Akses ditolak. Hanya admin yang dapat mengunggah media.'
 	);
 	if (unauthorized) {
 		return unauthorized;
 	}
+
+	const isSuperAdmin = locals.user?.role === 'admin';
 
 	const contentLengthHeader = request.headers.get('content-length');
 	if (contentLengthHeader) {
@@ -58,6 +60,13 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		return apiError('Folder media tidak valid.', {
 			status: 422,
 			errors: formatZodErrors(parsedFolder.error),
+			headers: { 'Cache-Control': 'private, no-store' }
+		});
+	}
+
+	if (!isSuperAdmin && parsedFolder.data !== 'catalog') {
+		return apiError('Admin cabang hanya diizinkan mengunggah foto katalog cabangnya sendiri.', {
+			status: 403,
 			headers: { 'Cache-Control': 'private, no-store' }
 		});
 	}

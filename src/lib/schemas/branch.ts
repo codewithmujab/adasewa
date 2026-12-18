@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { SLUG_REGEX, slugify, uuidSchema } from '#lib/schemas/common';
+import { mediaUrlSchema, SLUG_REGEX, slugify, uuidSchema } from '#lib/schemas/common';
+import { portfolioMediaItemSchema } from '#lib/schemas/portfolio';
 
 export { slugify };
 
@@ -85,5 +86,8 @@ export const upsertBranchStockSchema = z.object({
 	branchId: uuidSchema,
 	pricePerDay: z.number().int().min(0).max(1_000_000_000),
 	stockQty: z.number().int().min(0).max(10000),
-	isAvailable: z.boolean().default(true)
+	isAvailable: z.boolean().default(true),
+	imageKey: z.string().trim().max(512).nullable().optional(),
+	imageUrl: mediaUrlSchema.nullable().optional(),
+	gallery: z.array(portfolioMediaItemSchema).max(12).optional()
 });

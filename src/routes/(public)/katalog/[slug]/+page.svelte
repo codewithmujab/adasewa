@@ -26,10 +26,18 @@
 	let activePhotoUrl = $state<string | null>(null);
 	let addedFeedback = $state(false);
 
+	let activeBranch = $derived(
+		data.branches.find((b) => b.id === rentalCart.branchId) ?? data.branches[0] ?? null
+	);
+
+	let branchPricing = $derived(resolveItemBranchPricing(data.item, activeBranch?.id));
+
 	let lastItemId = '';
+	let lastPhotoBranchKey = '';
 
 	$effect(() => {
 		const currentId = data.item.id;
+		const photoBranchKey = `${currentId}:${activeBranch?.id ?? ''}`;
 		if (currentId !== lastItemId) {
 			lastItemId = currentId;
 			selectedVariant = data.item.variants[0] ?? '';
@@ -40,8 +48,11 @@
 			const minEnd = addDaysIsoDate(cartStart, minDays - 1);
 			startDate = cartStart;
 			endDate = cartEnd < minEnd ? minEnd : cartEnd;
-			activePhotoUrl = data.item.imageUrl;
 			addedFeedback = false;
+		}
+		if (photoBranchKey !== lastPhotoBranchKey) {
+			lastPhotoBranchKey = photoBranchKey;
+			activePhotoUrl = branchPricing.imageUrl;
 		}
 	});
 
@@ -54,22 +65,16 @@
 
 	let galleryUrls = $derived.by(() => {
 		const urls: Array<{ url: string; alt: string }> = [];
-		if (data.item.imageUrl) {
-			urls.push({ url: data.item.imageUrl, alt: data.item.name });
+		if (branchPricing.imageUrl) {
+			urls.push({ url: branchPricing.imageUrl, alt: data.item.name });
 		}
-		for (const g of data.item.gallery) {
+		for (const g of branchPricing.gallery) {
 			if (g.imageUrl && !urls.some((u) => u.url === g.imageUrl)) {
 				urls.push({ url: g.imageUrl, alt: g.alt || data.item.name });
 			}
 		}
 		return urls;
 	});
-
-	let activeBranch = $derived(
-		data.branches.find((b) => b.id === rentalCart.branchId) ?? data.branches[0] ?? null
-	);
-
-	let branchPricing = $derived(resolveItemBranchPricing(data.item, activeBranch?.id));
 
 	let minDurationDays = $derived(Math.max(1, data.item.minDurationDays));
 	let minEndDate = $derived(addDaysIsoDate(startDate || today, minDurationDays - 1));
@@ -111,7 +116,7 @@
 				slug: data.item.slug,
 				name: data.item.name,
 				categoryName: data.item.category.name,
-				imageUrl: data.item.imageUrl,
+				imageUrl: branchPricing.imageUrl,
 				variant: selectedVariant || null,
 				pricePerDay: unitPrice,
 				unitLabel: data.item.unitLabel,

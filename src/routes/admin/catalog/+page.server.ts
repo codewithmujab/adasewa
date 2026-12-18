@@ -5,6 +5,10 @@ import type { BranchStockSnapshot } from '#lib/utils/catalog';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
+	const currentUser = locals.user!;
+	const isSuperAdmin = currentUser.role === 'admin';
+	const scopedBranchId = !isSuperAdmin ? (currentUser.branchId ?? null) : null;
+
 	const [categories, items, stocksMap] = await Promise.all([
 		locals.db
 			.select()
@@ -14,7 +18,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.select()
 			.from(rentalItems)
 			.orderBy(asc(rentalItems.sortOrder), asc(rentalItems.name)),
-		getAllBranchStocksByItem(locals.db)
+		!isSuperAdmin && !scopedBranchId
+			? Promise.resolve(new Map())
+			: getAllBranchStocksByItem(locals.db, scopedBranchId)
 	]);
 
 	const branchStocksByItem: Record<string, Record<string, BranchStockSnapshot>> = {};

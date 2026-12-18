@@ -400,6 +400,9 @@ export const branchItemStocks = pgTable(
 		pricePerDay: integer('price_per_day').notNull().default(0),
 		stockQty: integer('stock_qty').notNull().default(0),
 		isAvailable: boolean('is_available').notNull().default(true),
+		imageKey: text('image_key'),
+		imageUrl: text('image_url'),
+		gallery: jsonb('gallery').$type<PortfolioMediaItem[]>().notNull().default([]),
 		updatedAt: timestamp('updated_at', { withTimezone: true })
 			.notNull()
 			.defaultNow()

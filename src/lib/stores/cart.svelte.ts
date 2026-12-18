@@ -164,6 +164,7 @@ function createRentalCart() {
 					const maxStock = safePositiveInt(branchPrice.stockQty, 1);
 					return {
 						...entry,
+						imageUrl: branchPrice.imageUrl || entry.imageUrl,
 						pricePerDay: safeNonNegativeInt(branchPrice.pricePerDay, entry.pricePerDay),
 						stockQty: maxStock,
 						quantity: Math.min(safePositiveInt(entry.quantity, 1), maxStock)

@@ -56,7 +56,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		entry[row.branchId] = {
 			pricePerDay: row.pricePerDay,
 			stockQty: row.stockQty,
-			isAvailable: row.isAvailable
+			isAvailable: row.isAvailable,
+			imageKey: row.imageKey ?? null,
+			imageUrl: row.imageUrl ?? null,
+			gallery: Array.isArray(row.gallery) ? row.gallery : []
 		};
 	}
 

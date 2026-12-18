@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { authClient } from '#lib/auth-client';
 	import AdminSidebar from '#lib/components/admin/AdminSidebar.svelte';
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 	import type { LayoutData } from './$types';
@@ -11,6 +13,19 @@
 
 	let { data, children }: Props = $props();
 	let mobileDrawerOpen = $state(false);
+	let signingOut = $state(false);
+
+	async function handleMobileSignOut(): Promise<void> {
+		if (signingOut) return;
+		signingOut = true;
+		try {
+			await authClient.signOut();
+			mobileDrawerOpen = false;
+			await goto('/login', { refreshAll: true });
+		} finally {
+			signingOut = false;
+		}
+	}
 </script>
 
 <div class="min-h-screen bg-surface text-neutral-950 lg:flex dark:bg-black dark:text-white">
@@ -46,6 +61,14 @@
 		</a>
 		<div class="flex items-center gap-2">
 			<ThemeToggle variant="icon" />
+			<button
+				type="button"
+				disabled={signingOut}
+				onclick={handleMobileSignOut}
+				class="rounded-full border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:border-red-500 hover:text-red-600 disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:border-red-400 dark:hover:text-red-300"
+			>
+				{signingOut ? '...' : 'Keluar'}
+			</button>
 			<button
 				type="button"
 				onclick={() => (mobileDrawerOpen = !mobileDrawerOpen)}
